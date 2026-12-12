@@ -34,6 +34,9 @@ extern "system" {
     fn CreateMutexW(attrs: *const std::ffi::c_void, initial_owner: i32, name: *const u16) -> *mut std::ffi::c_void;
     fn WaitForSingleObject(handle: *mut std::ffi::c_void, millis: u32) -> u32;
     fn GetLastError() -> u32;
+    fn CreateEventW(attrs: *const std::ffi::c_void, manual_reset: i32, initial_state: i32, name: *const u16) -> *mut std::ffi::c_void;
+    fn OpenEventW(access: u32, inherit: i32, name: *const u16) -> *mut std::ffi::c_void;
+    fn SetEvent(handle: *mut std::ffi::c_void) -> i32;
     fn GetDC(hwnd: *const std::ffi::c_void) -> *mut std::ffi::c_void;
     fn ReleaseDC(hwnd: *const std::ffi::c_void, dc: *mut std::ffi::c_void) -> i32;
     fn CreateCompatibleDC(dc: *mut std::ffi::c_void) -> *mut std::ffi::c_void;
@@ -62,18 +65,59 @@ extern "system" {
 
 static mut MUTEX_HANDLE: *mut std::ffi::c_void = std::ptr::null_mut();
 
-fn acquire_single_instance() -> bool {
+const CLOSE_EVENT_NAME: &str = "Local\\YasbWheelCloseSignal";
+
+fn mutex_try_acquire() -> bool {
     unsafe {
         let name: Vec<u16> = "Local\\YasbWallhavenWheel".encode_utf16().chain(std::iter::once(0)).collect();
         let h = CreateMutexW(std::ptr::null(), 0, name.as_ptr());
         if h.is_null() { return true; }
         MUTEX_HANDLE = h;
-        // Always actually acquire: WAIT_OBJECT_0 (0) = owned now,
-        // WAIT_ABANDONED (0x80) = previous owner died, we own it.
-        // WAIT_TIMEOUT (0x102) = another live instance owns it.
+        // WAIT_OBJECT_0 (0) = owned now, WAIT_ABANDONED (0x80) = previous
+        // owner died, we own it. WAIT_TIMEOUT (0x102) = live owner exists.
         let rc = WaitForSingleObject(h, 0);
         rc == 0 || rc == 0x80
     }
+}
+
+fn mutex_wait_acquire(timeout_ms: u32) -> bool {
+    unsafe {
+        let h = MUTEX_HANDLE;
+        if h.is_null() { return true; }
+        let deadline = Instant::now() + Duration::from_millis(timeout_ms as u64);
+        loop {
+            let rc = WaitForSingleObject(h, 100);
+            if rc == 0 || rc == 0x80 { return true; }
+            if Instant::now() >= deadline { return false; }
+        }
+    }
+}
+
+fn create_close_event() -> usize {
+    unsafe {
+        let name: Vec<u16> = CLOSE_EVENT_NAME.encode_utf16().chain(std::iter::once(0)).collect();
+        let h = CreateEventW(std::ptr::null(), 0, 0, name.as_ptr());
+        h as usize
+    }
+}
+
+fn signal_close_event() {
+    unsafe {
+        let name: Vec<u16> = CLOSE_EVENT_NAME.encode_utf16().chain(std::iter::once(0)).collect();
+        // EVENT_MODIFY_STATE (0x0002) | SYNCHRONIZE (0x00100000)
+        let h = OpenEventW(0x0002 | 0x00100000, 0, name.as_ptr());
+        if !h.is_null() { SetEvent(h); }
+    }
+}
+
+fn mode_file_path() -> std::path::PathBuf {
+    std::env::temp_dir().join("yasb_wheel_mode.txt")
+}
+fn read_mode_file() -> Option<String> {
+    std::fs::read_to_string(mode_file_path()).ok().map(|s| s.trim().to_string())
+}
+fn write_mode_file(mode: &str) {
+    let _ = std::fs::write(mode_file_path(), mode);
 }
 
 fn work_area_physical() -> (i32, i32, i32, i32) {
@@ -369,6 +413,8 @@ struct WheelApp {
     last_click: Option<(usize, Instant)>,
     wheel_acc: f32,
     work: (i32, i32, i32, i32),
+    close_event: usize,
+    watcher_spawned: bool,
     calendar: bool,
     view_y: i32,
     view_m: u32,
@@ -399,7 +445,7 @@ impl WheelApp {
             anim_from: 0.0, anim_start: Instant::now(), backdrop: None, backdrop_sent: false,
             rx, tx: tx.clone(), loading: false, search_dirty: false, last_change: Instant::now(),
             want_search_focus: false, search_id: None, search_focused: false,
-            last_click: None, wheel_acc: 0.0, work,
+            last_click: None, wheel_acc: 0.0, work, close_event: 0, watcher_spawned: false,
             calendar, view_y: now.0, view_m: now.1, sel_serial: today, events,
         };
         if !local && !calendar {
@@ -654,6 +700,16 @@ fn dist_stops(d: f32, stops: [f32; 4]) -> f32 {
 
 impl eframe::App for WheelApp {
     fn update(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
+        // Watcher: a newer widget launch signals this event to close us first
+        if !self.watcher_spawned && self.close_event != 0 {
+            self.watcher_spawned = true;
+            let handle = self.close_event;
+            let ctx2 = ctx.clone();
+            std::thread::spawn(move || unsafe {
+                WaitForSingleObject(handle as *mut std::ffi::c_void, 0xFFFFFFFF);
+                ctx2.send_viewport_cmd(egui::ViewportCommand::Close);
+            });
+        }
         // Drain background messages
         loop {
             match self.rx.try_recv() {
@@ -942,9 +998,20 @@ fn point_in_poly(p: Pos2, poly: &[Pos2; 4]) -> bool {
 }
 
 fn main() {
-    if !acquire_single_instance() { return; }
     let local = std::env::args().any(|a| a.eq_ignore_ascii_case("--local"));
     let calendar = std::env::args().any(|a| a.eq_ignore_ascii_case("--calendar"));
+    let mode_name = if calendar { "calendar" } else if local { "local" } else { "wallhaven" };
+
+    // Mutex toggle/replace: if a wheel is already open, signal it to close
+    // first. Same widget again toggles off; a different widget then opens.
+    if !mutex_try_acquire() {
+        let other = read_mode_file();
+        signal_close_event();
+        if other.as_deref() == Some(mode_name) { return; }
+        if !mutex_wait_acquire(3000) { return; }
+    }
+    let close_event = create_close_event();
+    write_mode_file(mode_name);
 
     // Work area in physical px, converted to logical points for the window
     let (wx, wy, ww, wh) = work_area_physical();
@@ -969,7 +1036,8 @@ fn main() {
         });
     }
 
-    let app = WheelApp::new(local, calendar, rx, tx, (wx, wy, ww, wh));
+    let mut app = WheelApp::new(local, calendar, rx, tx, (wx, wy, ww, wh));
+    app.close_event = close_event;
     let options = eframe::NativeOptions {
         viewport: egui::ViewportBuilder::default()
             .with_inner_size([lw, lh])
