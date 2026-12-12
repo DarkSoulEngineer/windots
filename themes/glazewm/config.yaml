@@ -27,7 +27,7 @@ window_effects:
   focused_window:
     border:
       enabled: true
-      color: '#B7B5B0'
+      color: '#FF5C33'
     hide_title_bar:
       enabled: false
     corner_style:
@@ -39,7 +39,7 @@ window_effects:
   other_windows:
     border:
       enabled: true
-      color: '#3C3C3B'
+      color: '#414040'
     hide_title_bar:
       enabled: false
     corner_style:
@@ -349,6 +349,7 @@ keybindings:
     bindings: ['lwin+shift+l']
   - commands: ['shell-exec ms-settings:']
     bindings: ['alt+shift+oem_comma']
+  # alt+space (app search) and alt+/ (all commands) are registered by yasb (quick_launch widget)
 
   # ---------------------------------------------------------------
   # GLAZEWM ITSELF

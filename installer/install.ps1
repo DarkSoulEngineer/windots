@@ -172,6 +172,19 @@ if (-not (Test-Path $yasbExe)) {
 }
 
 # ==================================================
+# yasb Config
+# ==================================================
+$yasbDir = Join-Path $env:USERPROFILE ".config\yasb"
+New-Item -ItemType Directory -Force -Path $yasbDir | Out-Null
+Copy-Item (Join-Path $WINDOTS_DIR "themes\yasb\config.yaml") (Join-Path $yasbDir "config.yaml") -Force
+Copy-Item (Join-Path $WINDOTS_DIR "themes\yasb\styles.css") (Join-Path $yasbDir "styles.css") -Force
+
+# Resolve __USERPROFILE__ to an escaped path (YAML double-quoted strings need \\)
+$userProfileEscaped = $env:USERPROFILE.Replace('\', '\\')
+Update-FilePlaceholder -FilePath (Join-Path $yasbDir "config.yaml") -Placeholder "__USERPROFILE__" -Replacement $userProfileEscaped
+Write-Host "yasb config + styles installed to $yasbDir"
+
+# ==================================================
 # Launch GlazeWM
 # ==================================================
 if (Test-Path $glazeExe) {
@@ -186,7 +199,7 @@ Write-Host " windots installation complete!"
 Write-Host "=========================================="
 Write-Host " Repo: $WINDOTS_DIR"
 Write-Host " GlazeWM config: $glazewmDir"
-Write-Host " yasb config: $env:USERPROFILE\.config\yasb"
+Write-Host " yasb config: $yasbDir"
 Write-Host ""
 Write-Host " Profile toggle: win+ctrl+p"
 Write-Host "=========================================="

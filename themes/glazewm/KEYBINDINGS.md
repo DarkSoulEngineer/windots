@@ -58,7 +58,8 @@
 | `win+shift+y` | YouTube |
 | `win+shift+l` | copy current browser URL |
 | `alt+shift+,` | Windows Settings |
-| `alt+space` | yasb Quick Launch |
+| `alt+space` | app search (yasb Quick Launch) |
+| `alt+/` | all commands: launcher home page listing every mode |
 
 ## GlazeWM
 | Keys | Action |

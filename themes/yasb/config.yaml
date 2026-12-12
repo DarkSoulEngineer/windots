@@ -1,0 +1,486 @@
+# windots yasb config
+# Inspired by "Adaptive Islands" (yasb.dev/themes): the bar uses yasb's adaptive style, so the
+# left / center / right groups become islands joined to a thin top rail by curved edges.
+# The center island is the notch. Colors live in styles.css and follow the wallpaper (Walzr).
+# All icons use "Segoe Fluent Icons", which ships with Windows 11.
+watch_stylesheet: true
+watch_config: true
+debug: false
+
+bars:
+  primary-bar:
+    enabled: true
+    screens: ["primary"]   # main monitor only
+    class_name: "yasb-bar"
+    style: "adaptive"
+    alignment:
+      position: "top"
+      align: "center"
+    animation:
+      enabled: true
+      duration: 200
+    blur_effect:
+      enabled: false
+    window_flags:
+      always_on_top: false
+      windows_app_bar: true
+    dimensions:
+      width: "100%"
+      height: 36
+    padding:
+      top: 0
+      left: 0
+      bottom: 0
+      right: 0
+    widgets:
+      left: ["quick_launch", "glazewm_workspaces", "taskbar"]
+      center: ["media", "clock", "calendar_events", "audio_visualizer"]
+      # Right island is split into pills: PC stats | weather | controls
+      right: ["group_stats", "open_meteo", "group_controls"]
+
+widgets:
+  # ================= left island =================
+  # Search launcher (alt+space). Empty box = home page listing every mode; click one or type its prefix:
+  #   (no prefix) apps     /  files & folders (Everything)   ?  web     =  calculator
+  #   >  system commands   @  Windows settings   win  open windows   cb  clipboard history
+  quick_launch:
+    type: "yasb.quick_launch.QuickLaunchWidget"
+    options:
+      label: "<span>\ue721</span>"
+      search_placeholder: "Search apps..."
+      max_results: 40
+      show_icons: true
+      icon_size: 16
+      compact_text: true
+      home_page: true    # empty box lists every mode (apps, files, commands, ...)
+      providers:
+        apps:
+          enabled: true
+          prefix: "*"
+          priority: 0
+          show_recent: true
+          max_recent: 5
+          show_description: true
+        file_search:
+          enabled: true
+          prefix: "/"
+          priority: 1
+          backend: "everything"
+          show_path: true
+          show_preview: true
+        web_search:
+          enabled: true
+          prefix: "?"
+          priority: 2
+          engine: "google"
+        calculator:
+          enabled: true
+          prefix: "="
+          priority: 3
+        system_commands:
+          enabled: true
+          prefix: ">"
+          priority: 4
+        settings:
+          enabled: true
+          prefix: "@"
+          priority: 5
+        window_switcher:
+          enabled: true
+          prefix: "win"
+          priority: 6
+        clipboard_history:
+          enabled: true
+          prefix: "cb"
+          priority: 7
+          max_items: 30
+          show_preview: true
+        # Off: rarely used, they only crowded the list
+        color: { enabled: false }
+        snippets: { enabled: false }
+        unit_converter: { enabled: false }
+        currency: { enabled: false }
+        emoji: { enabled: false }
+        kill_process: { enabled: false }
+      popup:
+        width: 620
+        height: 400
+        blur: true
+        round_corners: true
+        round_corners_type: "normal"
+        border_color: "System"
+        dark_mode: true
+      callbacks:
+        on_left: "toggle_quick_launch"
+      keybindings:
+        - keys: "alt+space"        # app search: just start typing
+          action: "toggle_quick_launch"
+          screen: "active"
+        - keys: "alt+slash"        # all commands / modes list
+          action: "toggle_quick_launch"
+          screen: "active"
+
+  # Workspaces as dots; the active one stretches into an accent pill.
+  glazewm_workspaces:
+    type: "glazewm.workspaces.GlazewmWorkspacesWidget"
+    options:
+      offline_label: "GlazeWM Offline"
+      hide_if_offline: true
+      populated_label: ""
+      empty_label: ""
+      active_populated_label: ""
+      active_empty_label: ""
+      enable_scroll_switching: true
+
+  taskbar:
+    type: "yasb.taskbar.TaskbarWidget"
+    options:
+      icon_size: 16
+      tooltip: true
+      show_only_visible: false
+      strict_filtering: true
+      monitor_exclusive: true
+      hide_empty: true
+      grouping:
+        enabled: true
+        show_count: true   # live badge with the number of open windows of that app
+      animation:
+        enabled: true
+        duration: 200
+      preview:
+        enabled: true
+        width: 200
+        delay: 400
+        padding: 8
+        margin: 8
+        blur: true
+        peek: false
+      title_label:
+        enabled: false
+
+  # ================= notch (center) =================
+  media:
+    type: "yasb.media.MediaWidget"
+    options:
+      label: "{title}"
+      label_alt: "{artist} - {title}"
+      hide_empty: true
+      show_thumbnail: false
+      controls_hide: true
+      max_field_size:
+        label: 26
+        label_alt: 40
+      icons:
+        prev_track: "\ue892"
+        next_track: "\ue893"
+        play: "\ue768"
+        pause: "\ue769"
+      media_menu:
+        blur: true
+        round_corners: true
+        alignment: "center"
+        direction: "down"
+        offset_top: 8
+        thumbnail_corner_radius: 10
+        show_volume_slider: true
+      media_menu_icons:
+        play: "\ue768"
+        pause: "\ue769"
+        prev_track: "\ue892"
+        next_track: "\ue893"
+        mute: "\ue74f"
+        unmute: "\ue767"
+      callbacks:
+        on_left: "toggle_media_menu"
+        on_middle: "toggle_play_pause"
+        on_right: "toggle_label"
+
+  clock:
+    type: "yasb.clock.ClockWidget"
+    options:
+      label: "{%H:%M}"
+      label_alt: "{%a, %d %b  %H:%M}"
+      timezones: []
+      calendar:
+        blur: true
+        round_corners: true
+        alignment: "center"
+        direction: "down"
+        extended: false
+        show_years: true
+        show_holidays: true      # also shows your Google Calendar events for the clicked day
+        holiday_color: "#E06B75"
+        show_week_numbers: true
+      callbacks:
+        on_left: "toggle_calendar"
+        on_middle: "toggle_label"
+        on_right: "toggle_label"
+
+  audio_visualizer:
+    type: "yasb.audio_visualizer.AudioVisualizerWidget"
+    options:
+      edge_fade: 0
+      mirror: true
+      style: "bars"
+      height: 14
+      smoothness: 80
+      sensitivity: 50
+      auto_gain: true
+      framerate: 30
+      freq_min: 500
+      freq_max: 12000
+      hide_idle: true
+      hide_idle_after: 3000
+      channels: "stereo"
+      mono_option: "average"
+      reverse: false
+      bars:
+        count: 6
+        width: 2
+        gap: 3
+
+  # Google Calendar: next event + live countdown; hover for the 7-day agenda, click to open.
+  # Calendars are listed in gcal\calendars.txt (secret iCal addresses). Refreshes every minute,
+  # downloads each calendar at most every 10 minutes, hides itself when nothing is coming up.
+  calendar_events:
+    type: "yasb.custom.CustomWidget"
+    options:
+      class_name: "calendar-events"
+      label: "<span>\ue787</span>{data[next]}"
+      label_alt: "<span>\ue787</span>{data[when]}"
+      label_placeholder: ""
+      tooltip: true
+      tooltip_label: "{data[agenda]}"
+      exec_options:
+        run_cmd: "\"__USERPROFILE__\\.config\\yasb\\gcal\\.venv\\Scripts\\pythonw.exe\" \"__USERPROFILE__\\.config\\yasb\\gcal\\gcal.py\""
+        run_interval: 60000
+        return_format: "json"
+        hide_empty: true
+        encoding: "utf-8"
+      callbacks:
+        # left click: yasb's own calendar popup (event days marked with dots; click a day for its events)
+        on_left: "toggle_calendar"
+        # middle click: connect another calendar
+        on_middle: "exec __USERPROFILE__\\.config\\yasb\\gcal\\.venv\\Scripts\\pythonw.exe __USERPROFILE__\\.config\\yasb\\gcal\\gcal.py --connect"
+        on_right: "toggle_label"
+
+  # ================= right island =================
+  group_stats:
+    type: "yasb.grouper.GrouperWidget"
+    options:
+      class_name: "pill pill-stats"
+      widgets: ["cpu", "memory", "battery"]
+
+  group_controls:
+    type: "yasb.grouper.GrouperWidget"
+    options:
+      class_name: "pill pill-controls"
+      widgets: ["systray", "wifi", "wallpapers", "control_center"]
+
+  systray:
+    type: "yasb.systray.SystrayWidget"
+    options:
+      class_name: "systray"
+      label_collapsed: "\ue972"
+      label_expanded: "\ue971"
+      label_position: "right"
+      pin_click_modifier: "ctrl"
+      show_unpinned: false
+      show_battery: false
+      show_volume: false
+      icon_size: 16
+      use_hook: true
+      show_in_popup: true
+      icons_per_row: 5
+      popup:
+        blur: true
+        round_corners: true
+        alignment: "center"
+        direction: "down"
+        offset_top: 8
+
+  cpu:
+    type: "yasb.cpu.CpuWidget"
+    options:
+      label: "<span>\ue950</span>{info[percent][total]}%"
+      label_alt: "<span>\ue950</span>{info[freq][current]:.0f} MHz"
+      update_interval: 2000
+      hide_decimal: true
+      menu:
+        enabled: true
+        blur: true
+        alignment: "right"
+        offset_top: 8
+
+  memory:
+    type: "yasb.memory.MemoryWidget"
+    options:
+      label: "<span>\ue964</span>{virtual_mem_percent}%"
+      label_alt: "<span>\ue964</span>{virtual_mem_free} free"
+      update_interval: 4000
+      hide_decimal: true
+      menu:
+        enabled: true
+        blur: true
+        alignment: "right"
+        offset_top: 8
+
+  # First click opens the card; search your city there once.
+  open_meteo:
+    type: "yasb.open_meteo.OpenMeteoWidget"
+    options:
+      label: "<span>{icon}</span>{temp}"
+      label_alt: "<span>{icon}</span>Min {min_temp}  Max {max_temp}"
+      tooltip: true
+      update_interval: 600
+      hide_decimal: true
+      units: "metric"
+      icons:
+        sunnyDay: "\ue706"
+        clearNight: "\uec46"
+        cloudyDay: "\ue753"
+        cloudyNight: "\ue753"
+        drizzleDay: "\ue753"
+        drizzleNight: "\ue753"
+        rainyDay: "\ue753"
+        rainyNight: "\ue753"
+        snowyDay: "\ue753"
+        snowyNight: "\ue753"
+        foggyDay: "\ue753"
+        foggyNight: "\ue753"
+        thunderstormDay: "\ue753"
+        thunderstormNight: "\ue753"
+        default: "\ue753"
+      callbacks:
+        on_left: "toggle_card"
+        on_middle: "do_nothing"
+        on_right: "toggle_label"
+      weather_card:
+        blur: true
+        alignment: "right"
+        border_color: "System"
+        direction: "down"
+        icon_size: 32
+        show_hourly_forecast: true
+        time_format: "24h"
+        hourly_point_spacing: 76
+        hourly_icon_size: 16
+        icon_smoothing: true
+        temp_line_width: 2
+        current_line_width: 1
+        current_line_style: "dot"
+        weather_animation:
+          enabled: true
+
+  # Left click: wallpaper gallery (also alt+g). Right click: next wallpaper.
+  # After every change, Walzr re-themes this bar and the GlazeWM borders.
+  wallpapers:
+    type: "yasb.wallpapers.WallpapersWidget"
+    options:
+      label: "<span>\ue91b</span>"
+      image_path: "__USERPROFILE__\\Pictures\\Wallpapers"
+      change_automatically: false
+      update_interval: 3600
+      tooltip: true
+      run_after:
+        - "\"__USERPROFILE__\\.cargo\\bin\\wallust.exe\" run -q {image}"
+      engine:
+        enabled: true
+        animation: "circle"
+      gallery:
+        type: "strip"
+        image_width: 360
+        orientation: "landscape"
+        image_corner_radius: 12
+        accent_color: "auto"
+      keybindings:
+        - keys: "alt+g"
+          action: "toggle_gallery"
+          screen: "cursor"
+      callbacks:
+        on_left: "toggle_gallery"
+        on_middle: "do_nothing"
+        on_right: "change_wallpaper"
+
+  wifi:
+    type: "yasb.wifi.WifiWidget"
+    options:
+      label: "<span>{wifi_icon}</span>"
+      label_alt: "<span>{wifi_icon}</span>{wifi_name}"
+      update_interval: 5000
+      wifi_icons: ["\ueb5e", "\ue872", "\ue873", "\ue874", "\ue701"]
+      ethernet_icon: "\ue839"
+      callbacks:
+        on_left: "toggle_label"
+        on_right: "exec cmd.exe /c start ms-settings:network"
+
+  battery:
+    type: "yasb.battery.BatteryWidget"
+    options:
+      label: "<span>{icon}</span>{percent}%"
+      label_alt: "<span>{icon}</span>{time_remaining}"
+      hide_unsupported: true
+      time_remaining_natural: true
+      charging_options:
+        icon_format: "{charging_icon}"
+        blink_charging_icon: false
+      status_icons:
+        icon_charging: "\ue83e"
+        icon_critical: "\ue851"
+        icon_low: "\ue853"
+        icon_medium: "\ue855"
+        icon_high: "\ue857"
+        icon_full: "\ue859"
+
+  # Replaces the old home + power menu: lock, settings, power, quick toggles, sliders, media.
+  control_center:
+    type: "yasb.control_center.ControlCenterWidget"
+    options:
+      label: "<span>\ue712</span>"
+      tooltip: true
+      sections_order: ["system_controls", "quick_actions", "sliders", "power", "media"]
+      popup:
+        alignment: "right"
+        direction: "down"
+        border_color: "System"
+        round_corners: true
+        round_corners_type: "normal"
+        offset_top: 8
+      sections:
+        system_controls:
+          profile_image_size: 28
+          power_icon: "\ue7e8"
+          lock_icon: "\ue72e"
+          settings_icon: "\ue713"
+        quick_actions:
+          show: true
+          columns: 3
+          label_position: "default"
+          actions:
+            - { id: "toggle_dnd", label: "Do Not Disturb", icon: "\ue708" }
+            - { id: "toggle_mute", label: "Mute", icon: "\ue74f" }
+            - { id: "toggle_mic_mute", label: "Mic Mute", icon: "\ue720" }
+            - { id: "screenshot", label: "Screenshot", icon: "\ue91b" }
+            - { id: "touch_keyboard", label: "Keyboard", icon: "\ue765" }
+            - { id: "toggle_theme", label: "Dark Mode", icon: "\ue793" }
+        sliders:
+          show: true
+          brightness: { show_slider: true, icon: "\ue706", show_source_selector: true, source_selector_icon: "\ue972" }
+          volume: { show_slider: true, icon: "\ue767", show_source_selector: true, source_selector_icon: "\ue972" }
+          microphone: { show_slider: true, icon: "\ue720", show_source_selector: true, source_selector_icon: "\ue972" }
+        media:
+          show: true
+          thumbnail_size: 36
+          thumbnail_radius: 6
+          icons:
+            prev_track: "\ue892"
+            next_track: "\ue893"
+            play: "\ue768"
+            pause: "\ue769"
+        power:
+          show: true
+          power_plan_title: "Power Plan"
+          power_mode_title: "Power Mode"
+          button_menu_icon: "\ue76c"
+      callbacks:
+        on_left: "toggle_menu"

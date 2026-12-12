@@ -76,7 +76,7 @@ iex (iwr "https://raw.githubusercontent.com/DarkSoulEngineer/windots/main/instal
 3. Clones this repo to `~/windots`
 4. Copies GlazeWM config + profiles to `~/.glzr/glazewm/`
 5. Resolves all paths dynamically (no hardcoded usernames)
-6. Installs yasb via winget
+6. Installs yasb via winget and copies its config + styles to `~/.config/yasb/`
 7. Launches GlazeWM
 
 </details>
@@ -153,12 +153,15 @@ cheat sheet ([`themes/glazewm/KEYBINDINGS.md`](themes/glazewm/KEYBINDINGS.md)).
 ```
 windots/
 ├── themes/
-│   └── glazewm/
-│       ├── config.yaml           # Main GlazeWM config
-│       ├── open-browser.ps1      # Opens the default browser
-│       ├── copy-url.ps1          # Copies the focused browser's URL
-│       └── profiles/
-│           └── default.yaml      # Default: 8px gaps, 3 monitors
+│   ├── glazewm/
+│   │   ├── config.yaml           # Main GlazeWM config
+│   │   ├── open-browser.ps1      # Opens the default browser
+│   │   ├── copy-url.ps1          # Copies the focused browser's URL
+│   │   └── profiles/
+│   │       └── default.yaml      # Default: 8px gaps, 3 monitors
+│   └── yasb/
+│       ├── config.yaml           # Bars, widgets, and layout
+│       └── styles.css            # Colors and styling
 ├── assets/screenshots/           # Desktop screenshots
 ├── installer/
 │   ├── install.ps1               # One-line installer
@@ -182,7 +185,9 @@ The installer also registers yasb in GlazeWM's `startup_commands`, so the status
 
 ### yasb
 
-Config is at `~/.config/yasb/config.yaml` (bars, widgets, and layout) and `~/.config/yasb/styles.css` (colors and styling). yasb watches both files, so edits apply live. The `:root` CSS variables (`--yasb-*`) in `styles.css` control the bar's colors. Change them to restyle the whole bar.
+Config is at `~/.config/yasb/config.yaml` (bars, widgets, and layout) and `~/.config/yasb/styles.css` (colors and styling). The installer copies the defaults from `themes/yasb/` and resolves the `__USERPROFILE__` placeholder to your home directory, so no usernames are hardcoded. yasb watches both files, so edits apply live. The `:root` CSS variables (`--yasb-*`) in `styles.css` control the bar's colors. Change them to restyle the whole bar.
+
+The Google Calendar widget is optional: it hides itself unless you set up `~/.config/yasb/gcal/` with a Python venv and `calendars.txt`. Secret iCal URLs are deliberately not committed.
 
 ## Related Projects
 
