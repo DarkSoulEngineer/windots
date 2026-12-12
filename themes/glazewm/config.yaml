@@ -5,7 +5,7 @@ general:
   config_reload_commands: []
 
   focus_follows_cursor: true
-  toggle_workspace_on_refocus: false
+  toggle_workspace_on_refocus: true   # press alt+N on the current workspace to jump back
 
   cursor_jump:
     enabled: true
@@ -119,34 +119,53 @@ window_rules:
       - window_process: {regex: '^(setup|install|uninstall)$'}
       - window_title: {regex: '[Ii]nstall|[Ss]etup|[Uu]pdate'}
 
-binding_modes:
-  - name: 'dev'
-    keybindings:
-      - commands: ['wm-disable-binding-mode --name dev']
-        bindings: ['alt+d', 'escape', 'enter']
-    show_bar_text: "Passthrough Mode Active"
+# =====================================================================
+#  KEYBINDING LOGIC (one rule set, applies everywhere)
+#
+#    alt + key              -> do it / focus it
+#    alt + shift + key      -> MOVE the window there (and follow it)
+#    alt + ctrl  + key      -> SEND the window there (stay where you are)
+#    alt + ctrl + shift     -> move the whole WORKSPACE
+#    directions             -> h j k l  or  arrow keys (always both)
+#    lwin + ...             -> app launchers (Omarchy-style)
+#
+#  Full cheat sheet: alt+f1  (KEYBINDINGS.md next to this file)
+# =====================================================================
 
+binding_modes:
+  # Passthrough: every GlazeWM key is released to the focused app
+  # (games, VMs, remote desktop). Only alt+d gets you out again.
+  - name: 'passthrough'
+    keybindings:
+      - commands: ['wm-disable-binding-mode --name passthrough']
+        bindings: ['alt+d']
+
+  # Resize: hjkl/arrows = small steps, +shift = big steps.
   - name: 'resize'
     keybindings:
-      - commands: ['resize --width -5%']
+      - commands: ['resize --width -3%']
         bindings: ['h', 'left']
-      - commands: ['resize --width +5%']
+      - commands: ['resize --width +3%']
         bindings: ['l', 'right']
-      - commands: ['resize --height -5%']
+      - commands: ['resize --height -3%']
         bindings: ['j', 'down']
-      - commands: ['resize --height +5%']
+      - commands: ['resize --height +3%']
         bindings: ['k', 'up']
+      - commands: ['resize --width -15%']
+        bindings: ['shift+h', 'shift+left']
+      - commands: ['resize --width +15%']
+        bindings: ['shift+l', 'shift+right']
+      - commands: ['resize --height -15%']
+        bindings: ['shift+j', 'shift+down']
+      - commands: ['resize --height +15%']
+        bindings: ['shift+k', 'shift+up']
       - commands: ['wm-disable-binding-mode --name resize']
         bindings: ['alt+r', 'escape', 'enter']
 
 keybindings:
-  # Binding modes
-  - commands: ['wm-enable-binding-mode --name dev']
-    bindings: ['alt+d']
-  - commands: ['wm-enable-binding-mode --name resize']
-    bindings: ['alt+r']
-
-  # Navigation (vim + arrows)
+  # ---------------------------------------------------------------
+  # FOCUS & MOVE WINDOWS (works across monitors too)
+  # ---------------------------------------------------------------
   - commands: ['focus --direction left']
     bindings: ['alt+h', 'alt+left']
   - commands: ['focus --direction right']
@@ -156,7 +175,6 @@ keybindings:
   - commands: ['focus --direction down']
     bindings: ['alt+j', 'alt+down']
 
-  # Move windows
   - commands: ['move --direction left']
     bindings: ['alt+shift+h', 'alt+shift+left']
   - commands: ['move --direction right']
@@ -166,63 +184,85 @@ keybindings:
   - commands: ['move --direction down']
     bindings: ['alt+shift+j', 'alt+shift+down']
 
-  # Tiling / floating / fullscreen
-  - commands: ['toggle-tiling']
-    bindings: ['alt+t']
-  - commands: ['toggle-floating --centered']
-    bindings: ['alt+shift+space']
+  # Throw window straight to the monitor in that direction
+  - commands: ['move --workspace-in-direction left']
+    bindings: ['alt+ctrl+h', 'alt+ctrl+left']
+  - commands: ['move --workspace-in-direction right']
+    bindings: ['alt+ctrl+l', 'alt+ctrl+right']
+  - commands: ['move --workspace-in-direction up']
+    bindings: ['alt+ctrl+k', 'alt+ctrl+up']
+  - commands: ['move --workspace-in-direction down']
+    bindings: ['alt+ctrl+j', 'alt+ctrl+down']
+
+  # Move the whole workspace to another monitor (WASD kept as alias)
+  - commands: ['move-workspace --direction left']
+    bindings: ['alt+ctrl+shift+h', 'alt+ctrl+shift+left', 'alt+shift+a']
+  - commands: ['move-workspace --direction right']
+    bindings: ['alt+ctrl+shift+l', 'alt+ctrl+shift+right', 'alt+shift+d']
+  - commands: ['move-workspace --direction up']
+    bindings: ['alt+ctrl+shift+k', 'alt+ctrl+shift+up', 'alt+shift+w']
+  - commands: ['move-workspace --direction down']
+    bindings: ['alt+ctrl+shift+j', 'alt+ctrl+shift+down', 'alt+shift+s']
+
+  # ---------------------------------------------------------------
+  # WINDOW STATE
+  # ---------------------------------------------------------------
   - commands: ['toggle-fullscreen']
     bindings: ['alt+f']
-  - commands: ['toggle-tiling-direction']
+  - commands: ['toggle-floating --centered']
+    bindings: ['alt+shift+space']
+  - commands: ['toggle-tiling']
+    bindings: ['alt+t']
+  - commands: ['toggle-tiling-direction']      # next window opens beside / below
     bindings: ['alt+shift+t']
-
-  # Minimize (alt+space is free: yasb Quick Launch search bar handles it)
+  - commands: ['wm-cycle-focus']               # jump tiling -> floating -> fullscreen
+    bindings: ['alt+w']
+  - commands: ['position --centered']          # re-center a floating window
+    bindings: ['alt+shift+c']
   - commands: ['toggle-minimized']
     bindings: ['alt+m']
-
-  # Window control
   - commands: ['close']
     bindings: ['alt+shift+q']
-  - commands: ['wm-exit']
-    bindings: ['alt+shift+e']
-  - commands: ['wm-reload-config']
-    bindings: ['alt+shift+r']
-  - commands: ['wm-redraw']
-    bindings: ['alt+shift+x']
 
-  # App launchers (--hide-window prevents the cmd console flash)
-  - commands: ['shell-exec --hide-window cmd /c start wt']
-    bindings: ['alt+c']
-  - commands: ['shell-exec --hide-window cmd /c start about:blank']
-    bindings: ['alt+b']
-  - commands: ['shell-exec explorer']
-    bindings: ['alt+e']
-  - commands: ['shell-exec --hide-window C:/Users/Admin/AppData/Local/Programs/Microsoft VS Code/bin/code.cmd']
-    bindings: ['alt+v']
-  - commands: ['shell-exec ms-settings:']
-    bindings: ['alt+shift+p']
+  # ---------------------------------------------------------------
+  # SIZE & TRANSPARENCY   ( -  = smaller / less,  =  = bigger / more )
+  # ---------------------------------------------------------------
+  - commands: ['wm-enable-binding-mode --name resize']
+    bindings: ['alt+r']
+  - commands: ['resize --width -5%']
+    bindings: ['alt+oem_minus']
+  - commands: ['resize --width +5%']
+    bindings: ['alt+oem_plus']
+  - commands: ['resize --height -5%']
+    bindings: ['alt+shift+oem_minus']
+  - commands: ['resize --height +5%']
+    bindings: ['alt+shift+oem_plus']
+  - commands: ['set-transparency --opacity-delta -5%']
+    bindings: ['alt+ctrl+oem_minus']
+  - commands: ['set-transparency --opacity-delta +5%']
+    bindings: ['alt+ctrl+oem_plus']
+  - commands: ['set-transparency --opacity 100%']
+    bindings: ['alt+ctrl+0']
 
-  # Omarchy-style hotkeys (Super = Windows key); only installed apps are bound
-  - commands: ['shell-exec --hide-window cmd /c start wt']
-    bindings: ['lwin+enter']
-  - commands: ['shell-exec --hide-window powershell.exe -NoProfile -ExecutionPolicy Bypass -File "%USERPROFILE%\.glzr\glazewm\open-browser.ps1"']
-    bindings: ['lwin+shift+enter']
-  - commands: ['shell-exec "C:\Program Files\Waterfox\waterfox.exe" -private-window']
-    bindings: ['lwin+shift+alt+b']
-  - commands: ['shell-exec explorer']
-    bindings: ['lwin+shift+f']
-  - commands: ['shell-exec "C:\Program Files\KeePassXC\KeePassXC.exe"']
-    bindings: ['lwin+shift+oem_question']
-  - commands: ['shell-exec explorer.exe shell:AppsFolder\5319275A.WhatsAppDesktop_cv1g1gvanyjgm!App']
-    bindings: ['lwin+shift+alt+g']
-  - commands: ['shell-exec C:\Users\Admin\AppData\Local\Programs\Obsidian\Obsidian.exe']
-    bindings: ['lwin+shift+o']
-  - commands: ['shell-exec --hide-window cmd /c start https://www.youtube.com']
-    bindings: ['lwin+shift+y']
-  - commands: ['shell-exec --hide-window powershell.exe -NoProfile -ExecutionPolicy Bypass -File "%USERPROFILE%\.glzr\glazewm\copy-url.ps1"']
-    bindings: ['lwin+shift+l']
+  # ---------------------------------------------------------------
+  # WORKSPACES
+  #   alt+N            go to N (press again = jump back)
+  #   alt+shift+N      move window to N and follow
+  #   alt+ctrl+N       send window to N, stay here
+  #   alt+[ / alt+]    previous / next workspace on this monitor
+  #   alt+`            last used workspace
+  # ---------------------------------------------------------------
+  - commands: ['focus --prev-active-workspace-on-monitor']
+    bindings: ['alt+oem_open_brackets']
+  - commands: ['focus --next-active-workspace-on-monitor']
+    bindings: ['alt+oem_close_brackets']
+  - commands: ['move --prev-workspace', 'focus --prev-workspace']
+    bindings: ['alt+shift+oem_open_brackets']
+  - commands: ['move --next-workspace', 'focus --next-workspace']
+    bindings: ['alt+shift+oem_close_brackets']
+  - commands: ['focus --recent-workspace']
+    bindings: ['alt+oem_tilde']
 
-  # Workspace navigation
   - commands: ['focus --workspace 1']
     bindings: ['alt+1']
   - commands: ['focus --workspace 2']
@@ -244,7 +284,6 @@ keybindings:
   - commands: ['focus --workspace 0']
     bindings: ['alt+0']
 
-  # Move windows to workspaces
   - commands: ['move --workspace 1', 'focus --workspace 1']
     bindings: ['alt+shift+1']
   - commands: ['move --workspace 2', 'focus --workspace 2']
@@ -266,12 +305,63 @@ keybindings:
   - commands: ['move --workspace 0', 'focus --workspace 0']
     bindings: ['alt+shift+0']
 
-  # Move workspace between monitors
-  - commands: ['move-workspace --direction left']
-    bindings: ['alt+shift+a']
-  - commands: ['move-workspace --direction up']
-    bindings: ['alt+shift+w']
-  - commands: ['move-workspace --direction down']
-    bindings: ['alt+shift+s']
-  - commands: ['move-workspace --direction right']
-    bindings: ['alt+shift+d']
+  - commands: ['move --workspace 1']
+    bindings: ['alt+ctrl+1']
+  - commands: ['move --workspace 2']
+    bindings: ['alt+ctrl+2']
+  - commands: ['move --workspace 3']
+    bindings: ['alt+ctrl+3']
+  - commands: ['move --workspace 4']
+    bindings: ['alt+ctrl+4']
+  - commands: ['move --workspace 5']
+    bindings: ['alt+ctrl+5']
+  - commands: ['move --workspace 6']
+    bindings: ['alt+ctrl+6']
+  - commands: ['move --workspace 7']
+    bindings: ['alt+ctrl+7']
+  - commands: ['move --workspace 8']
+    bindings: ['alt+ctrl+8']
+  - commands: ['move --workspace 9']
+    bindings: ['alt+ctrl+9']
+
+  # ---------------------------------------------------------------
+  # APPS  (alt = quick, lwin = Omarchy-style)
+  # ---------------------------------------------------------------
+  - commands: ['shell-exec --hide-window cmd /c start wt']
+    bindings: ['alt+c', 'lwin+enter']
+  - commands: ['shell-exec --hide-window powershell.exe -NoProfile -ExecutionPolicy Bypass -File "%USERPROFILE%\.glzr\glazewm\open-browser.ps1"']
+    bindings: ['alt+b', 'lwin+shift+enter']
+  - commands: ['shell-exec "C:\Program Files\Waterfox\waterfox.exe" -private-window']
+    bindings: ['lwin+shift+alt+b']
+  - commands: ['shell-exec explorer']
+    bindings: ['alt+e', 'lwin+shift+f']
+  - commands: ['shell-exec --hide-window C:/Users/Admin/AppData/Local/Programs/Microsoft VS Code/bin/code.cmd']
+    bindings: ['alt+v']
+  - commands: ['shell-exec "C:\Program Files\KeePassXC\KeePassXC.exe"']
+    bindings: ['lwin+shift+oem_question']
+  - commands: ['shell-exec explorer.exe shell:AppsFolder\5319275A.WhatsAppDesktop_cv1g1gvanyjgm!App']
+    bindings: ['lwin+shift+alt+g']
+  - commands: ['shell-exec C:\Users\Admin\AppData\Local\Programs\Obsidian\Obsidian.exe']
+    bindings: ['lwin+shift+o']
+  - commands: ['shell-exec --hide-window cmd /c start https://www.youtube.com']
+    bindings: ['lwin+shift+y']
+  - commands: ['shell-exec --hide-window powershell.exe -NoProfile -ExecutionPolicy Bypass -File "%USERPROFILE%\.glzr\glazewm\copy-url.ps1"']
+    bindings: ['lwin+shift+l']
+  - commands: ['shell-exec ms-settings:']
+    bindings: ['alt+shift+oem_comma']
+
+  # ---------------------------------------------------------------
+  # GLAZEWM ITSELF
+  # ---------------------------------------------------------------
+  - commands: ['shell-exec notepad "%USERPROFILE%\.glzr\glazewm\KEYBINDINGS.md"']
+    bindings: ['alt+f1']
+  - commands: ['wm-toggle-pause']              # pause/unpause tiling + all keys
+    bindings: ['alt+shift+p']
+  - commands: ['wm-enable-binding-mode --name passthrough']
+    bindings: ['alt+d']
+  - commands: ['wm-reload-config']
+    bindings: ['alt+shift+r']
+  - commands: ['wm-redraw']
+    bindings: ['alt+shift+x']
+  - commands: ['wm-exit']
+    bindings: ['alt+shift+e']

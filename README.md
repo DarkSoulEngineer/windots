@@ -86,49 +86,67 @@ iex (iwr "https://raw.githubusercontent.com/DarkSoulEngineer/windots/main/instal
 
 ## Keybindings
 
-### Navigation
+One rule everywhere: `alt` = focus / do it, `alt+shift` = move window and follow,
+`alt+ctrl` = send window and stay, `alt+ctrl+shift` = move the whole workspace.
+Directions are always `h/j/k/l` or the arrow keys. Press `alt+f1` for the full
+cheat sheet ([`themes/glazewm/KEYBINDINGS.md`](themes/glazewm/KEYBINDINGS.md)).
+
+### Windows
 
 | Binding | Action |
 |---------|--------|
-| `alt+h` / `alt+left` | Focus window left |
-| `alt+l` / `alt+right` | Focus window right |
-| `alt+k` / `alt+up` | Focus window up |
-| `alt+j` / `alt+down` | Focus window down |
-
-### Window Management
-
-| Binding | Action |
-|---------|--------|
+| `alt+h/j/k/l` | Focus window in direction |
 | `alt+shift+h/j/k/l` | Move window in direction |
-| `alt+t` | Toggle tiling |
-| `alt+shift+space` | Toggle floating |
+| `alt+ctrl+h/j/k/l` | Send window to monitor in direction |
+| `alt+ctrl+shift+h/j/k/l` | Move workspace to monitor (also `alt+shift+a/s/w/d`) |
 | `alt+f` | Toggle fullscreen |
+| `alt+shift+space` | Toggle floating |
+| `alt+t` | Toggle tiling |
 | `alt+shift+t` | Toggle tiling direction |
+| `alt+w` | Cycle focus tiling / floating / fullscreen |
+| `alt+shift+c` | Center floating window |
+| `alt+m` | Minimize |
 | `alt+shift+q` | Close window |
+
+### Size and Transparency
+
+| Binding | Action |
+|---------|--------|
+| `alt+-` / `alt+=` | Narrower / wider |
+| `alt+shift+-` / `alt+shift+=` | Shorter / taller |
+| `alt+ctrl+-` / `alt+ctrl+=` | More / less transparent (`alt+ctrl+0` resets) |
 
 ### Workspaces
 
 | Binding | Action |
 |---------|--------|
-| `alt+1`-`alt+0` | Switch to workspace |
-| `alt+shift+1`-`alt+shift+0` | Move window to workspace |
-| `alt+shift+a/d` | Move workspace between monitors |
+| `alt+1`-`alt+0` | Switch to workspace (press again to jump back) |
+| `alt+shift+1`-`alt+shift+0` | Move window to workspace and follow |
+| `alt+ctrl+1`-`alt+ctrl+9` | Send window to workspace, stay here |
+| `alt+[` / `alt+]` | Previous / next workspace on this monitor |
+| `alt+shift+[` / `alt+shift+]` | Move window to previous / next workspace |
+| ``alt+` `` | Last used workspace |
 
 ### App Launchers
 
 | Binding | Action |
 |---------|--------|
-| `alt+c` | Terminal (Windows Terminal) |
-| `alt+b` | Browser (Brave) |
-| `alt+e` | File Explorer |
+| `alt+c` / `win+enter` | Terminal (Windows Terminal) |
+| `alt+b` / `win+shift+enter` | Default browser |
+| `alt+e` / `win+shift+f` | File Explorer |
 | `alt+v` | VS Code |
+| `alt+shift+,` | Windows Settings |
 
-### Modes
+### Modes and GlazeWM
 
 | Binding | Action |
 |---------|--------|
-| `alt+r` | Enter resize mode (h/j/k/l to resize, `alt+r` to exit) |
-| `alt+d` | Enter passthrough mode (`alt+d` to exit) |
+| `alt+r` | Resize mode (`h/j/k/l` small steps, `shift` for big steps; `esc`/`enter`/`alt+r` to exit) |
+| `alt+d` | Passthrough mode, all keys go to the app (`alt+d` to exit) |
+| `alt+shift+p` | Pause / unpause GlazeWM |
+| `alt+shift+r` | Reload config |
+| `alt+shift+x` | Redraw windows |
+| `alt+shift+e` | Exit GlazeWM |
 
 ## Project Structure
 

@@ -144,6 +144,9 @@ if (Test-Path $profilesSrc) {
 Copy-Item (Join-Path $WINDOTS_DIR "themes\glazewm\*.ps1") $glazewmDir -Force
 Write-Host "GlazeWM helper scripts installed to $glazewmDir"
 
+# Copy keybinding cheat sheet (opened with alt+f1)
+Copy-Item (Join-Path $WINDOTS_DIR "themes\glazewm\KEYBINDINGS.md") $glazewmDir -Force
+
 # Replace __VSCODE_PATH__ placeholder with actual VS Code path
 $vsCodePath = "$env:LOCALAPPDATA\Programs\Microsoft VS Code\bin\code.cmd" -replace '\\', '/'
 $configPath = Join-Path $glazewmDir "config.yaml"
