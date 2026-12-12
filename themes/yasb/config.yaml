@@ -213,7 +213,7 @@ widgets:
         holiday_color: "#E06B75"
         show_week_numbers: true
       callbacks:
-        on_left: "toggle_calendar"
+        on_left: "exec C:\\Users\\Admin\\.config\\yasb\\wallhaven_wheel.exe --calendar"
         on_middle: "toggle_label"
         on_right: "toggle_label"
 

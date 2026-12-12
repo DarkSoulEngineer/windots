@@ -9,6 +9,7 @@ use std::os::windows::ffi::OsStrExt;
 use std::path::Path;
 use std::os::windows::process::CommandExt;
 use std::process::Command;
+use std::collections::HashMap;
 use std::sync::mpsc::{channel, Receiver, Sender};
 use std::time::{Duration, Instant};
 
@@ -285,6 +286,67 @@ fn load_local(query: &str, tx: Sender<Msg>) {
     let _ = tx.send(Msg::Cards(results.into_iter().filter_map(|r| r).collect()));
 }
 
+// ---------- Date helpers (civil calendar algorithms, no chrono) ----------
+#[repr(C)]
+struct SystemTime {
+    year: u16, month: u16, dow: u16, day: u16,
+    hour: u16, minute: u16, second: u16, millis: u16,
+}
+extern "system" { fn GetLocalTime(st: *mut SystemTime); }
+
+fn local_now() -> (i32, u32, u32, u32, u32, u32) {
+    unsafe {
+        let mut st = SystemTime { year: 0, month: 0, dow: 0, day: 0, hour: 0, minute: 0, second: 0, millis: 0 };
+        GetLocalTime(&mut st);
+        (st.year as i32, st.month as u32, st.day as u32, st.hour as u32, st.minute as u32, st.second as u32)
+    }
+}
+fn days_from_civil(y0: i32, m: u32, d: u32) -> i64 {
+    let mut y = y0 as i64;
+    let m = m as i64;
+    let d = d as i64;
+    if m <= 2 { y -= 1; }
+    let era = if y >= 0 { y } else { y - 399 } / 400;
+    let yoe = y - era * 400;
+    let mp = (m + 9) % 12;
+    let doy = (153 * mp + 2) / 5 + d - 1;
+    let doe = yoe * 365 + yoe / 4 - yoe / 100 + doy;
+    era * 146097 + doe - 719468
+}
+fn civil_from_days(z0: i64) -> (i32, u32, u32) {
+    let z = z0 + 719468;
+    let era = if z >= 0 { z } else { z - 146096 } / 146097;
+    let doe = z - era * 146097;
+    let yoe = (doe - doe / 1460 + doe / 36524 - doe / 146096) / 365;
+    let y = yoe + era * 400;
+    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
+    let mp = (5 * doy + 2) / 153;
+    let d = doy - (153 * mp + 2) / 5 + 1;
+    let m = if mp < 10 { mp + 3 } else { mp - 9 };
+    let y = if m <= 2 { y + 1 } else { y };
+    (y as i32, m as u32, d as u32)
+}
+fn weekday_mon0(serial: i64) -> i64 { ((serial % 7) + 7 + 3) % 7 }
+fn iso_week(serial: i64) -> i64 {
+    let thu = serial + 3 - weekday_mon0(serial);
+    let (iso_y, _, _) = civil_from_days(thu);
+    let jan4 = days_from_civil(iso_y, 1, 4);
+    let first_thu = jan4 + (3 - weekday_mon0(jan4));
+    1 + (thu - first_thu) / 7
+}
+fn today_serial() -> i64 { let n = local_now(); days_from_civil(n.0, n.1, n.2) }
+fn add_months(y: i32, m: u32, delta: i32) -> (i32, u32) {
+    let total = y * 12 + (m as i32 - 1) + delta;
+    (total.div_euclid(12), (total.rem_euclid(12) + 1) as u32)
+}
+fn date_key(serial: i64) -> String {
+    let (y, m, d) = civil_from_days(serial);
+    format!("{:04}-{:02}-{:02}", y, m, d)
+}
+const MONTHS: [&str; 12] = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+const WEEKDAYS_FULL: [&str; 7] = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
+const WEEKDAYS_SHORT: [&str; 7] = ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"];
+
 // ---------- App ----------
 struct WheelApp {
     local: bool,
@@ -307,18 +369,40 @@ struct WheelApp {
     last_click: Option<(usize, Instant)>,
     wheel_acc: f32,
     work: (i32, i32, i32, i32),
+    calendar: bool,
+    view_y: i32,
+    view_m: u32,
+    sel_serial: i64,
+    events: HashMap<String, Vec<String>>,
 }
 
 impl WheelApp {
-    fn new(local: bool, rx: Receiver<Msg>, tx: Sender<Msg>, work: (i32, i32, i32, i32)) -> Self {
+    fn new(local: bool, calendar: bool, rx: Receiver<Msg>, tx: Sender<Msg>, work: (i32, i32, i32, i32)) -> Self {
+        let now = local_now();
+        let today = days_from_civil(now.0, now.1, now.2);
+        let mut events: HashMap<String, Vec<String>> = HashMap::new();
+        if calendar {
+            if let Ok(text) = std::fs::read_to_string(r"C:\Users\Admin\.config\yasb\gcal\events.json") {
+                if let Ok(v) = serde_json::from_str::<serde_json::Value>(&text) {
+                    if let Some(obj) = v.as_object() {
+                        for (k, val) in obj {
+                            if let Some(arr) = val.as_array() {
+                                events.insert(k.clone(), arr.iter().filter_map(|x| x.as_str().map(|s| s.to_string())).collect());
+                            }
+                        }
+                    }
+                }
+            }
+        }
         let mut app = Self {
             local, query: String::new(), cards: Vec::new(), selected: -1, sel_f: 0.0,
             anim_from: 0.0, anim_start: Instant::now(), backdrop: None, backdrop_sent: false,
             rx, tx: tx.clone(), loading: false, search_dirty: false, last_change: Instant::now(),
             want_search_focus: false, search_id: None, search_focused: false,
             last_click: None, wheel_acc: 0.0, work,
+            calendar, view_y: now.0, view_m: now.1, sel_serial: today, events,
         };
-        if !local {
+        if !local && !calendar {
             // Placeholder black cards immediately; real ones fill in on arrival
             for _ in 0..10 {
                 app.cards.push(Card {
@@ -330,13 +414,198 @@ impl WheelApp {
             app.sel_f = 2.0;
             app.anim_from = 2.0;
         }
-        app.loading = true;
-        let tx2 = tx.clone();
-        let q = String::new();
-        std::thread::spawn(move || {
-            if local { load_local(&q, tx2); } else { fetch_wallhaven(&q, tx2); }
-        });
+        if !calendar {
+            app.loading = true;
+            let tx2 = tx.clone();
+            let q = String::new();
+            std::thread::spawn(move || {
+                if local { load_local(&q, tx2); } else { fetch_wallhaven(&q, tx2); }
+            });
+        }
         app
+    }
+
+    fn calendar_layout(&self, screen: Rect) -> (Rect, Rect, Rect, Rect, Vec<(i64, Rect)>) {
+        let panel_w = 440.0f32;
+        let panel_h = 470.0f32;
+        let panel = Rect::from_min_size(
+            Pos2::new(screen.center().x - panel_w / 2.0, screen.top() + 10.0),
+            Vec2::new(panel_w, panel_h),
+        );
+        let prev_r = Rect::from_min_size(Pos2::new(panel.left() + 14.0, panel.top() + 80.0), Vec2::new(36.0, 30.0));
+        let next_r = Rect::from_min_size(Pos2::new(panel.right() - 50.0, panel.top() + 80.0), Vec2::new(36.0, 30.0));
+        let grid_x = panel.left() + 18.0 + 28.0;
+        let grid_y = panel.top() + 146.0;
+        let day_w = (panel_w - 36.0 - 28.0) / 7.0;
+        let cell_h = 34.0f32;
+        let first = days_from_civil(self.view_y, self.view_m, 1);
+        let start = first - weekday_mon0(first);
+        let mut cells: Vec<(i64, Rect)> = Vec::new();
+        for i in 0..42i64 {
+            let serial = start + i;
+            let col = (i % 7) as f32;
+            let row = (i / 7) as f32;
+            let r = Rect::from_min_size(Pos2::new(grid_x + col * day_w, grid_y + row * cell_h), Vec2::new(day_w, cell_h));
+            cells.push((serial, r));
+        }
+        let today_r = Rect::from_min_size(Pos2::new(panel.right() - 18.0 - 84.0, panel.bottom() - 44.0), Vec2::new(84.0, 30.0));
+        (panel, prev_r, next_r, today_r, cells)
+    }
+
+    fn handle_calendar_input(&mut self, ctx: &egui::Context) {
+        let screen = ctx.screen_rect();
+        let (panel, prev_r, next_r, today_r, cells) = self.calendar_layout(screen);
+        let (esc, right, left, up, down, home, pageup, pagedown, enter) = ctx.input(|i| (
+            i.key_pressed(Key::Escape), i.key_pressed(Key::ArrowRight), i.key_pressed(Key::ArrowLeft),
+            i.key_pressed(Key::ArrowUp), i.key_pressed(Key::ArrowDown), i.key_pressed(Key::Home),
+            i.key_pressed(Key::PageUp), i.key_pressed(Key::PageDown), i.key_pressed(Key::Enter),
+        ));
+        if esc { ctx.send_viewport_cmd(egui::ViewportCommand::Close); return; }
+        let today = today_serial();
+        if home || enter {
+            self.sel_serial = today;
+        } else if pageup {
+            let (y, m) = add_months(self.view_y, self.view_m, -1);
+            self.view_y = y; self.view_m = m;
+            return;
+        } else if pagedown {
+            let (y, m) = add_months(self.view_y, self.view_m, 1);
+            self.view_y = y; self.view_m = m;
+            return;
+        } else {
+            let mut d: i64 = 0;
+            if right { d += 1; }
+            if left { d -= 1; }
+            if down { d += 7; }
+            if up { d -= 7; }
+            if d != 0 { self.sel_serial += d; }
+        }
+        let (sy, sm, _) = civil_from_days(self.sel_serial);
+        if sy != self.view_y || sm != self.view_m { self.view_y = sy; self.view_m = sm; }
+
+        let (clicked, pos) = ctx.input(|i| (i.pointer.button_pressed(egui::PointerButton::Primary), i.pointer.interact_pos()));
+        if clicked {
+            if let Some(p) = pos {
+                if prev_r.contains(p) {
+                    let (y, m) = add_months(self.view_y, self.view_m, -1);
+                    self.view_y = y; self.view_m = m;
+                } else if next_r.contains(p) {
+                    let (y, m) = add_months(self.view_y, self.view_m, 1);
+                    self.view_y = y; self.view_m = m;
+                } else if today_r.contains(p) {
+                    self.sel_serial = today;
+                    let (ty, tm, _) = civil_from_days(today);
+                    self.view_y = ty; self.view_m = tm;
+                } else if let Some((serial, _)) = cells.iter().find(|(_, r)| r.contains(p)) {
+                    self.sel_serial = *serial;
+                    let (sy2, sm2, _) = civil_from_days(self.sel_serial);
+                    self.view_y = sy2; self.view_m = sm2;
+                } else if !panel.contains(p) {
+                    ctx.send_viewport_cmd(egui::ViewportCommand::Close);
+                }
+            }
+        }
+    }
+
+    fn paint_calendar(&self, painter: &egui::Painter, screen: Rect) {
+        let (panel, prev_r, next_r, today_r, cells) = self.calendar_layout(screen);
+        let now = local_now();
+        let today = today_serial();
+        let accent = Color32::from_rgb(108, 157, 164);
+        let white = Color32::WHITE;
+        for (dy, a) in [(2.0f32, 22u8), (4.0, 16), (6.0, 10)] {
+            painter.rect_filled(panel.translate(Vec2::new(0.0, dy)), Rounding::same(16.0), Color32::from_rgba_unmultiplied(0, 0, 0, a));
+        }
+        painter.rect_filled(panel, Rounding::same(16.0), Color32::from_rgba_unmultiplied(20, 22, 24, 238));
+        painter.rect_stroke(panel, Rounding::same(16.0), Stroke::new(1.0, Color32::from_rgba_unmultiplied(108, 157, 164, 90)));
+
+        let time_str = format!("{:02}:{:02}:{:02}", now.3, now.4, now.5);
+        painter.text(Pos2::new(panel.left() + 18.0, panel.top() + 12.0), Align2::LEFT_TOP, &time_str, FontId::proportional(28.0), white);
+        let (sy, sm, sd) = civil_from_days(self.sel_serial);
+        let wd = WEEKDAYS_FULL[weekday_mon0(self.sel_serial) as usize];
+        let date_str = format!("{}, {} {} {}", wd, sd, MONTHS[(sm - 1) as usize], sy);
+        painter.text(Pos2::new(panel.left() + 18.0, panel.top() + 52.0), Align2::LEFT_TOP, &date_str, FontId::proportional(13.0), accent);
+
+        let month_title = format!("{} {}", MONTHS[(self.view_m - 1) as usize], self.view_y);
+        painter.text(Pos2::new(panel.center().x, panel.top() + 88.0), Align2::CENTER_CENTER, &month_title, FontId::proportional(16.0), white);
+        painter.text(prev_r.center(), Align2::CENTER_CENTER, "\u{2039}", FontId::proportional(22.0), accent);
+        painter.text(next_r.center(), Align2::CENTER_CENTER, "\u{203A}", FontId::proportional(22.0), accent);
+
+        let grid_x = panel.left() + 18.0 + 28.0;
+        let grid_y = panel.top() + 146.0;
+        let day_w = (440.0f32 - 36.0 - 28.0) / 7.0;
+        for col in 0..7usize {
+            painter.text(
+                Pos2::new(grid_x + col as f32 * day_w + day_w / 2.0, grid_y - 8.0),
+                Align2::CENTER_CENTER, WEEKDAYS_SHORT[col], FontId::proportional(11.0),
+                Color32::from_rgba_unmultiplied(255, 255, 255, 140),
+            );
+        }
+        for row in 0..6usize {
+            let row_serial = cells[row * 7].0;
+            painter.text(
+                Pos2::new(panel.left() + 18.0 + 14.0, grid_y + row as f32 * 34.0 + 17.0),
+                Align2::CENTER_CENTER, &iso_week(row_serial).to_string(), FontId::proportional(11.0),
+                Color32::from_rgba_unmultiplied(255, 255, 255, 110),
+            );
+        }
+        for (idx, (serial, rect)) in cells.iter().enumerate() {
+            let col = idx % 7;
+            let (cy, cm, cd) = civil_from_days(*serial);
+            let in_month = cy == self.view_y && cm == self.view_m;
+            let is_today = *serial == today;
+            let is_sel = *serial == self.sel_serial;
+            let inner = rect.shrink(3.0);
+            if is_today {
+                painter.rect_filled(inner, Rounding::same(8.0), accent);
+            } else if is_sel {
+                painter.rect_filled(inner, Rounding::same(8.0), Color32::from_rgba_unmultiplied(108, 157, 164, 70));
+                painter.rect_stroke(inner, Rounding::same(8.0), Stroke::new(1.0, accent));
+            }
+            let mut colr = if is_today {
+                white
+            } else if !in_month {
+                Color32::from_rgba_unmultiplied(255, 255, 255, 80)
+            } else if col >= 5 {
+                Color32::from_rgba_unmultiplied(230, 120, 130, 210)
+            } else {
+                Color32::from_rgba_unmultiplied(255, 255, 255, 215)
+            };
+            if is_sel && !is_today { colr = white; }
+            painter.text(rect.center(), Align2::CENTER_CENTER, &cd.to_string(), FontId::proportional(14.0), colr);
+            if self.events.contains_key(&date_key(*serial)) {
+                painter.circle_filled(Pos2::new(rect.center().x, rect.bottom() - 5.0), 2.5, Color32::from_rgb(224, 107, 117));
+            }
+        }
+
+        let grid_bottom = grid_y + 6.0 * 34.0;
+        let mut cp = painter.clone();
+        cp.set_clip_rect(panel);
+        cp.rect_filled(
+            Rect::from_min_size(Pos2::new(panel.left() + 18.0, grid_bottom + 10.0), Vec2::new(panel.width() - 36.0, 1.0)),
+            Rounding::same(0.0), Color32::from_rgba_unmultiplied(255, 255, 255, 25),
+        );
+        let sel_title = format!("{}, {} {}", wd, sd, MONTHS[(sm - 1) as usize]);
+        cp.text(Pos2::new(panel.left() + 18.0, grid_bottom + 18.0), Align2::LEFT_TOP, &sel_title, FontId::proportional(12.0), accent);
+        let key = date_key(self.sel_serial);
+        match self.events.get(&key) {
+            Some(evs) if !evs.is_empty() => {
+                for (i, ev) in evs.iter().take(3).enumerate() {
+                    cp.text(
+                        Pos2::new(panel.left() + 18.0, grid_bottom + 40.0 + i as f32 * 18.0),
+                        Align2::LEFT_TOP, format!("\u{2022} {}", ev), FontId::proportional(13.0),
+                        Color32::from_rgba_unmultiplied(255, 255, 255, 210),
+                    );
+                }
+            }
+            _ => {
+                cp.text(Pos2::new(panel.left() + 18.0, grid_bottom + 40.0), Align2::LEFT_TOP, "No events", FontId::proportional(13.0), Color32::from_rgba_unmultiplied(255, 255, 255, 120));
+            }
+        }
+
+        painter.rect_filled(today_r, Rounding::same(8.0), Color32::from_rgba_unmultiplied(108, 157, 164, 45));
+        painter.rect_stroke(today_r, Rounding::same(8.0), Stroke::new(1.0, accent));
+        painter.text(today_r.center(), Align2::CENTER_CENTER, "Today", FontId::proportional(13.0), white);
     }
 
     fn select(&mut self, idx: i32) {
@@ -423,6 +692,20 @@ impl eframe::App for WheelApp {
                 let t2 = mk2(ctx, &format!("{}b5", n), &card.data.blur5);
                 card.tex = Some([t0, t1, t2]);
             }
+        }
+
+        if self.calendar {
+            self.handle_calendar_input(ctx);
+            ctx.request_repaint_after(Duration::from_millis(250));
+            let screen = ctx.screen_rect();
+            egui::CentralPanel::default().frame(egui::Frame::none()).show(ctx, |ui| {
+                let painter = ui.painter().clone();
+                if let Some(tex) = &self.backdrop {
+                    painter.image(tex.id(), screen, egui::Rect::from_min_max(Pos2::ZERO, Pos2::new(1.0, 1.0)), Color32::WHITE);
+                }
+                self.paint_calendar(&painter, screen);
+            });
+            return;
         }
 
         // Search debounce (Wallhaven only; pill hidden in Local)
@@ -666,6 +949,7 @@ fn point_in_poly(p: Pos2, poly: &[Pos2; 4]) -> bool {
 fn main() {
     if !acquire_single_instance() { return; }
     let local = std::env::args().any(|a| a.eq_ignore_ascii_case("--local"));
+    let calendar = std::env::args().any(|a| a.eq_ignore_ascii_case("--calendar"));
 
     // Work area in physical px, converted to logical points for the window
     let (wx, wy, ww, wh) = work_area_physical();
@@ -690,7 +974,7 @@ fn main() {
         });
     }
 
-    let app = WheelApp::new(local, rx, tx, (wx, wy, ww, wh));
+    let app = WheelApp::new(local, calendar, rx, tx, (wx, wy, ww, wh));
     let options = eframe::NativeOptions {
         viewport: egui::ViewportBuilder::default()
             .with_inner_size([lw, lh])
