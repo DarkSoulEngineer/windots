@@ -1,6 +1,7 @@
 general:
   startup_commands:
     - 'shell-exec --hide-window yasb'
+    - 'shell-exec --hide-window hex start'
   shutdown_commands: ['shell-exec --hide-window taskkill /IM yasb.exe /F']
   config_reload_commands: []
 
@@ -127,7 +128,7 @@ window_rules:
 #    alt + ctrl  + key      -> SEND the window there (stay where you are)
 #    alt + ctrl + shift     -> move the whole WORKSPACE
 #    directions             -> h j k l  or  arrow keys (always both)
-#    lwin + ...             -> app launchers (Omarchy-style)
+#    alt + enter / shift+.. -> extra app launchers
 #
 #  Full cheat sheet: alt+f1  (KEYBINDINGS.md next to this file)
 # =====================================================================
@@ -325,28 +326,28 @@ keybindings:
     bindings: ['alt+ctrl+9']
 
   # ---------------------------------------------------------------
-  # APPS  (alt = quick, lwin = Omarchy-style)
+  # APPS
   # ---------------------------------------------------------------
   - commands: ['shell-exec --hide-window cmd /c start wt']
-    bindings: ['alt+c', 'lwin+enter']
+    bindings: ['alt+c', 'alt+enter']
   - commands: ['shell-exec --hide-window powershell.exe -NoProfile -ExecutionPolicy Bypass -File "%USERPROFILE%\.glzr\glazewm\open-browser.ps1"']
-    bindings: ['alt+b', 'lwin+shift+enter']
+    bindings: ['alt+b', 'alt+shift+enter']
   - commands: ['shell-exec "C:\Program Files\Waterfox\waterfox.exe" -private-window']
-    bindings: ['lwin+shift+alt+b']
+    bindings: ['alt+shift+b']
   - commands: ['shell-exec explorer']
-    bindings: ['alt+e', 'lwin+shift+f']
+    bindings: ['alt+e', 'alt+shift+f']
   - commands: ['shell-exec --hide-window C:/Users/Admin/AppData/Local/Programs/Microsoft VS Code/bin/code.cmd']
     bindings: ['alt+v']
   - commands: ['shell-exec "C:\Program Files\KeePassXC\KeePassXC.exe"']
-    bindings: ['lwin+shift+oem_question']
+    bindings: ['alt+shift+oem_question']
   - commands: ['shell-exec explorer.exe shell:AppsFolder\5319275A.WhatsAppDesktop_cv1g1gvanyjgm!App']
-    bindings: ['lwin+shift+alt+g']
+    bindings: ['alt+shift+g']
   - commands: ['shell-exec C:\Users\Admin\AppData\Local\Programs\Obsidian\Obsidian.exe']
-    bindings: ['lwin+shift+o']
+    bindings: ['alt+shift+o']
   - commands: ['shell-exec --hide-window cmd /c start https://www.youtube.com']
-    bindings: ['lwin+shift+y']
+    bindings: ['alt+shift+y']
   - commands: ['shell-exec --hide-window powershell.exe -NoProfile -ExecutionPolicy Bypass -File "%USERPROFILE%\.glzr\glazewm\copy-url.ps1"']
-    bindings: ['lwin+shift+l']
+    bindings: ['alt+shift+u']
   - commands: ['shell-exec ms-settings:']
     bindings: ['alt+shift+oem_comma']
   # alt+space (app search) and alt+/ (all commands) are registered by yasb (quick_launch widget)

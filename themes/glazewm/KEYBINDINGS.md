@@ -47,16 +47,16 @@
 ## Apps
 | Keys | App |
 |---|---|
-| `alt+c`, `win+enter` | Windows Terminal |
-| `alt+b`, `win+shift+enter` | default browser |
-| `win+shift+alt+b` | Waterfox private |
-| `alt+e`, `win+shift+f` | Explorer |
+| `alt+c`, `alt+enter` | Windows Terminal |
+| `alt+b`, `alt+shift+enter` | default browser |
+| `alt+shift+b` | Waterfox private |
+| `alt+e`, `alt+shift+f` | Explorer |
 | `alt+v` | VS Code |
-| `win+shift+/` | KeePassXC |
-| `win+shift+alt+g` | WhatsApp |
-| `win+shift+o` | Obsidian |
-| `win+shift+y` | YouTube |
-| `win+shift+l` | copy current browser URL |
+| `alt+shift+/` | KeePassXC |
+| `alt+shift+g` | WhatsApp |
+| `alt+shift+o` | Obsidian |
+| `alt+shift+y` | YouTube |
+| `alt+shift+u` | copy current browser URL |
 | `alt+shift+,` | Windows Settings |
 | `alt+space` | app search (yasb Quick Launch) |
 | `alt+/` | all commands: launcher home page listing every mode |
