@@ -3,13 +3,15 @@ use std::io;
 use std::path::Path;
 use std::process::Command;
 use wallust::colors::Colors;
-use wallust::colorspaces::rgb::myrgb_to_hex;
+use super::theme;
 
 /// Apply GlazeWM colors using a full Colors struct
 pub fn apply_glazewm_colors(colors: &Colors) -> Result<(), Box<dyn std::error::Error>> {
     // Choose which Colors fields map to focused / other windows
-    let focused_hex = myrgb_to_hex(&colors.color5);
-    let other_hex = myrgb_to_hex(&colors.color0);
+    // Same accent as the yasb bar, so borders and bar match.
+    let t = theme::derive(colors);
+    let focused_hex = t.accent;
+    let other_hex = t.inactive_border;
 
     let exe_path = r"C:\Program Files\Glzr.io\GlazeWM\glazewm.exe";
     if !Path::new(exe_path).exists() {

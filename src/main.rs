@@ -13,7 +13,7 @@ use wallust::{
 #[cfg(target_os = "windows")]
 mod billgates;
 use crate::billgates::glazewm::apply_glazewm_colors;
-use crate::billgates::zebar::apply_zebar_colors;
+use crate::billgates::yasb::apply_yasb_colors;
 
 const ISSUE: &str = "please report this at <https://codeberg.org/explosion-mental/wallust/issues>";
 
@@ -176,8 +176,8 @@ fn run(conf: &mut config::Config, cache_path: &Path, cli: &args::WallustArgs, g:
         apply_glazewm_colors(&colors)
             .unwrap_or_else(|e| eprintln!("Failed to update GlazeWM: {:?}", e));
     
-        apply_zebar_colors(&colors)
-            .unwrap_or_else(|e| eprintln!("Failed to update Zebar theme: {:?}", e));
+        apply_yasb_colors(&colors)
+            .unwrap_or_else(|e| eprintln!("Failed to update yasb theme: {:?}", e));
     }
 
     Ok(())
