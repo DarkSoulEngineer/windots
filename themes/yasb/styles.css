@@ -1282,6 +1282,12 @@
     max-width: 26px;
 }
 
+/* Monitors: screen count (click: active/count, hover: per-screen status) */
+.monitors { margin: 0 4px; padding: 0 6px; border-radius: 8px; }
+.monitors .label { font-size: 12px; font-weight: 600; color: var(--yasb-fg); }
+.monitors .icon { font-size: 13px; padding-right: 3px; }
+.monitors:hover { background-color: var(--yasb-white-alpha-20); }
+
 /* ---------- notch ---------- */
 .clock-widget .label {
     font-size: 13px;

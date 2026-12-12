@@ -34,7 +34,7 @@ bars:
       right: 0
     widgets:
       left: ["quick_launch", "glazewm_workspaces", "taskbar"]
-      center: ["media", "clock", "calendar_events", "audio_visualizer"]
+      center: ["media", "clock", "audio_visualizer"]
       # Right island is split into pills: PC stats | weather | controls
       right: ["group_stats", "open_meteo", "group_controls"]
 
@@ -130,6 +130,7 @@ widgets:
       empty_label: ""
       active_populated_label: ""
       active_empty_label: ""
+      monitor_exclusive: false   # aggregate active workspaces from every screen
       enable_scroll_switching: true
 
   taskbar:
@@ -139,7 +140,7 @@ widgets:
       tooltip: true
       show_only_visible: false
       strict_filtering: true
-      monitor_exclusive: true
+      monitor_exclusive: false   # show apps from every screen on this bar
       hide_empty: true
       grouping:
         enabled: true
@@ -238,31 +239,6 @@ widgets:
         count: 6
         width: 2
         gap: 3
-
-  # Google Calendar: next event + live countdown; hover for the 7-day agenda, click to open.
-  # Calendars are listed in gcal\calendars.txt (secret iCal addresses). Refreshes every minute,
-  # downloads each calendar at most every 10 minutes, hides itself when nothing is coming up.
-  calendar_events:
-    type: "yasb.custom.CustomWidget"
-    options:
-      class_name: "calendar-events"
-      label: "<span>\ue787</span>{data[next]}"
-      label_alt: "<span>\ue787</span>{data[when]}"
-      label_placeholder: ""
-      tooltip: true
-      tooltip_label: "{data[agenda]}"
-      exec_options:
-        run_cmd: "\"__USERPROFILE__\\.config\\yasb\\gcal\\.venv\\Scripts\\pythonw.exe\" \"__USERPROFILE__\\.config\\yasb\\gcal\\gcal.py\""
-        run_interval: 60000
-        return_format: "json"
-        hide_empty: true
-        encoding: "utf-8"
-      callbacks:
-        # left click: yasb's own calendar popup (event days marked with dots; click a day for its events)
-        on_left: "toggle_calendar"
-        # middle click: connect another calendar
-        on_middle: "exec __USERPROFILE__\\.config\\yasb\\gcal\\.venv\\Scripts\\pythonw.exe __USERPROFILE__\\.config\\yasb\\gcal\\gcal.py --connect"
-        on_right: "toggle_label"
 
   # ================= right island =================
   group_stats:

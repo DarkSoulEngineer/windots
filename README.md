@@ -187,8 +187,6 @@ The installer also registers yasb in GlazeWM's `startup_commands`, so the status
 
 Config is at `~/.config/yasb/config.yaml` (bars, widgets, and layout) and `~/.config/yasb/styles.css` (colors and styling). The installer copies the defaults from `themes/yasb/` and resolves the `__USERPROFILE__` placeholder to your home directory, so no usernames are hardcoded. yasb watches both files, so edits apply live. The `:root` CSS variables (`--yasb-*`) in `styles.css` control the bar's colors. Change them to restyle the whole bar.
 
-The Google Calendar widget is optional: it hides itself unless you set up `~/.config/yasb/gcal/` with a Python venv and `calendars.txt`. Secret iCal URLs are deliberately not committed.
-
 ## Related Projects
 
 | Project | Description |
