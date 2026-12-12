@@ -345,7 +345,7 @@ fn date_key(serial: i64) -> String {
 }
 const MONTHS: [&str; 12] = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 const WEEKDAYS_FULL: [&str; 7] = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
-const WEEKDAYS_SHORT: [&str; 7] = ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"];
+const WEEKDAYS_SHORT: [&str; 7] = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 
 // ---------- App ----------
 struct WheelApp {
@@ -426,18 +426,18 @@ impl WheelApp {
     }
 
     fn calendar_layout(&self, screen: Rect) -> (Rect, Rect, Rect, Rect, Vec<(i64, Rect)>) {
-        let panel_w = 440.0f32;
-        let panel_h = 470.0f32;
+        let panel_w = 360.0f32;
+        let panel_h = 330.0f32;
         let panel = Rect::from_min_size(
             Pos2::new(screen.center().x - panel_w / 2.0, screen.top() + 10.0),
             Vec2::new(panel_w, panel_h),
         );
-        let prev_r = Rect::from_min_size(Pos2::new(panel.left() + 14.0, panel.top() + 80.0), Vec2::new(36.0, 30.0));
-        let next_r = Rect::from_min_size(Pos2::new(panel.right() - 50.0, panel.top() + 80.0), Vec2::new(36.0, 30.0));
-        let grid_x = panel.left() + 18.0 + 28.0;
-        let grid_y = panel.top() + 146.0;
-        let day_w = (panel_w - 36.0 - 28.0) / 7.0;
-        let cell_h = 34.0f32;
+        let prev_r = Rect::from_min_size(Pos2::new(panel.left() + 12.0, panel.top() + 11.0), Vec2::new(32.0, 26.0));
+        let next_r = Rect::from_min_size(Pos2::new(panel.right() - 44.0, panel.top() + 11.0), Vec2::new(32.0, 26.0));
+        let grid_x = panel.left() + 14.0 + 24.0;
+        let grid_y = panel.top() + 64.0;
+        let day_w = (panel_w - 28.0 - 24.0) / 7.0;
+        let cell_h = 30.0f32;
         let first = days_from_civil(self.view_y, self.view_m, 1);
         let start = first - weekday_mon0(first);
         let mut cells: Vec<(i64, Rect)> = Vec::new();
@@ -448,7 +448,7 @@ impl WheelApp {
             let r = Rect::from_min_size(Pos2::new(grid_x + col * day_w, grid_y + row * cell_h), Vec2::new(day_w, cell_h));
             cells.push((serial, r));
         }
-        let today_r = Rect::from_min_size(Pos2::new(panel.right() - 18.0 - 84.0, panel.bottom() - 44.0), Vec2::new(84.0, 30.0));
+        let today_r = Rect::from_min_size(Pos2::new(panel.right() - 14.0 - 76.0, panel.bottom() - 38.0), Vec2::new(76.0, 28.0));
         (panel, prev_r, next_r, today_r, cells)
     }
 
@@ -509,31 +509,26 @@ impl WheelApp {
 
     fn paint_calendar(&self, painter: &egui::Painter, screen: Rect) {
         let (panel, prev_r, next_r, today_r, cells) = self.calendar_layout(screen);
-        let now = local_now();
         let today = today_serial();
         let accent = Color32::from_rgb(108, 157, 164);
         let white = Color32::WHITE;
         for (dy, a) in [(2.0f32, 22u8), (4.0, 16), (6.0, 10)] {
-            painter.rect_filled(panel.translate(Vec2::new(0.0, dy)), Rounding::same(16.0), Color32::from_rgba_unmultiplied(0, 0, 0, a));
+            painter.rect_filled(panel.translate(Vec2::new(0.0, dy)), Rounding::same(10.0), Color32::from_rgba_unmultiplied(0, 0, 0, a));
         }
-        painter.rect_filled(panel, Rounding::same(16.0), Color32::from_rgba_unmultiplied(20, 22, 24, 238));
-        painter.rect_stroke(panel, Rounding::same(16.0), Stroke::new(1.0, Color32::from_rgba_unmultiplied(108, 157, 164, 90)));
+        painter.rect_filled(panel, Rounding::same(10.0), Color32::from_rgba_unmultiplied(24, 27, 30, 255));
+        painter.rect_stroke(panel, Rounding::same(10.0), Stroke::new(1.0, Color32::from_rgba_unmultiplied(108, 157, 164, 90)));
 
-        let time_str = format!("{:02}:{:02}:{:02}", now.3, now.4, now.5);
-        painter.text(Pos2::new(panel.left() + 18.0, panel.top() + 12.0), Align2::LEFT_TOP, &time_str, FontId::proportional(28.0), white);
         let (sy, sm, sd) = civil_from_days(self.sel_serial);
         let wd = WEEKDAYS_FULL[weekday_mon0(self.sel_serial) as usize];
-        let date_str = format!("{}, {} {} {}", wd, sd, MONTHS[(sm - 1) as usize], sy);
-        painter.text(Pos2::new(panel.left() + 18.0, panel.top() + 52.0), Align2::LEFT_TOP, &date_str, FontId::proportional(13.0), accent);
 
         let month_title = format!("{} {}", MONTHS[(self.view_m - 1) as usize], self.view_y);
-        painter.text(Pos2::new(panel.center().x, panel.top() + 88.0), Align2::CENTER_CENTER, &month_title, FontId::proportional(16.0), white);
+        painter.text(Pos2::new(panel.center().x, panel.top() + 24.0), Align2::CENTER_CENTER, &month_title, FontId::proportional(15.0), white);
         painter.text(prev_r.center(), Align2::CENTER_CENTER, "\u{2039}", FontId::proportional(22.0), accent);
         painter.text(next_r.center(), Align2::CENTER_CENTER, "\u{203A}", FontId::proportional(22.0), accent);
 
-        let grid_x = panel.left() + 18.0 + 28.0;
-        let grid_y = panel.top() + 146.0;
-        let day_w = (440.0f32 - 36.0 - 28.0) / 7.0;
+        let grid_x = panel.left() + 14.0 + 24.0;
+        let grid_y = panel.top() + 64.0;
+        let day_w = (360.0f32 - 28.0 - 24.0) / 7.0;
         for col in 0..7usize {
             painter.text(
                 Pos2::new(grid_x + col as f32 * day_w + day_w / 2.0, grid_y - 8.0),
@@ -544,7 +539,7 @@ impl WheelApp {
         for row in 0..6usize {
             let row_serial = cells[row * 7].0;
             painter.text(
-                Pos2::new(panel.left() + 18.0 + 14.0, grid_y + row as f32 * 34.0 + 17.0),
+                Pos2::new(panel.left() + 14.0 + 12.0, grid_y + row as f32 * 30.0 + 15.0),
                 Align2::CENTER_CENTER, &iso_week(row_serial).to_string(), FontId::proportional(11.0),
                 Color32::from_rgba_unmultiplied(255, 255, 255, 110),
             );
@@ -572,13 +567,13 @@ impl WheelApp {
                 Color32::from_rgba_unmultiplied(255, 255, 255, 215)
             };
             if is_sel && !is_today { colr = white; }
-            painter.text(rect.center(), Align2::CENTER_CENTER, &cd.to_string(), FontId::proportional(14.0), colr);
+            painter.text(rect.center(), Align2::CENTER_CENTER, &cd.to_string(), FontId::proportional(13.0), colr);
             if self.events.contains_key(&date_key(*serial)) {
                 painter.circle_filled(Pos2::new(rect.center().x, rect.bottom() - 5.0), 2.5, Color32::from_rgb(224, 107, 117));
             }
         }
 
-        let grid_bottom = grid_y + 6.0 * 34.0;
+        let grid_bottom = grid_y + 6.0 * 30.0;
         let mut cp = painter.clone();
         cp.set_clip_rect(panel);
         cp.rect_filled(
@@ -590,7 +585,7 @@ impl WheelApp {
         let key = date_key(self.sel_serial);
         match self.events.get(&key) {
             Some(evs) if !evs.is_empty() => {
-                for (i, ev) in evs.iter().take(3).enumerate() {
+                for (i, ev) in evs.iter().take(2).enumerate() {
                     cp.text(
                         Pos2::new(panel.left() + 18.0, grid_bottom + 40.0 + i as f32 * 18.0),
                         Align2::LEFT_TOP, format!("\u{2022} {}", ev), FontId::proportional(13.0),
@@ -958,8 +953,8 @@ fn main() {
     let (lw, lh) = (ww as f32 / scale, wh as f32 / scale);
     let (lx, ly) = (wx as f32 / scale, wy as f32 / scale);
 
-    // Capture backdrop (physical px; GDI here is DPI-aware like the window)
-    let backdrop_raw = capture_screen(wy, ww, wh);
+    // Capture backdrop for the wheel modes; the calendar uses none (sharp desktop)
+    let backdrop_raw = if calendar { None } else { capture_screen(wy, ww, wh) };
 
     let (tx, rx) = channel::<Msg>();
     let tx_backdrop = tx.clone();
