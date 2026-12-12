@@ -225,8 +225,8 @@ widgets:
       style: "bars"
       height: 14
       smoothness: 80
-      sensitivity: 50
-      auto_gain: true
+      sensitivity: 60
+      auto_gain: false
       framerate: 30
       freq_min: 500
       freq_max: 12000
@@ -348,18 +348,19 @@ widgets:
         weather_animation:
           enabled: true
 
-  # Left click: local wallpaper gallery (also alt+g). Right click: Wallhaven picker.
+  # Left click: local wallpapers wheel. Right click: Wallhaven wheel.
+  # Both use the same custom strip design (wallhaven_wheel.ps1).
   # After every change, Walzr re-themes this bar and the GlazeWM borders.
   wallpapers:
     type: "yasb.wallpapers.WallpapersWidget"
     options:
       label: "<span>\ue91b</span>"
-      image_path: "__USERPROFILE__\\Pictures\\Wallpapers"
+      image_path: "C:\\Users\\Admin\\Pictures\\Wallpapers"
       change_automatically: false
       update_interval: 3600
       tooltip: true
       run_after:
-        - "\"__USERPROFILE__\\.cargo\\bin\\wallust.exe\" run -q {image}"
+        - "\"C:\\Users\\Admin\\.cargo\\bin\\wallust.exe\" run -q {image}"
       engine:
         enabled: true
         animation: "circle"
@@ -368,15 +369,13 @@ widgets:
         image_width: 360
         orientation: "landscape"
         image_corner_radius: 12
+        # "auto" = --yasb-accent from styles.css (the wallpaper accent walzr syncs
+        # across the bar and GlazeWM focused borders); falls back to the Windows accent.
         accent_color: "auto"
-      keybindings:
-        - keys: "alt+g"
-          action: "toggle_gallery"
-          screen: "cursor"
       callbacks:
-        on_left: "toggle_gallery"
+        on_left: "exec C:\\Users\\Admin\\.config\\yasb\\wallhaven_wheel.exe --local"
         on_middle: "do_nothing"
-        on_right: "exec cmd.exe /c start \"\" pythonw \"__USERPROFILE__\\.config\\yasb\\wallhaven_picker.py\""
+        on_right: "exec C:\\Users\\Admin\\.config\\yasb\\wallhaven_wheel.exe --wallhaven"
 
   wifi:
     type: "yasb.wifi.WifiWidget"
