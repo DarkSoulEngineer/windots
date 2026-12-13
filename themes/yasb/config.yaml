@@ -282,7 +282,7 @@ widgets:
         direction: "down"
         offset_top: 8
 
-  # Left click: show details (no percentages). Popup menus are disabled.
+  # Left click: show details (CPU usage %, memory used/total). Popup menus are disabled.
   # CPU and memory share one indicator (anchor &stat_track): icon + fixed
   # 28x4 track to its right. Thresholds use "<=": low <=59 green,
   # medium 60-84 amber, high 85+ red. Track colors are hex because YASB paints
@@ -295,7 +295,7 @@ widgets:
       # The bar shows the load, so the label is the icon only.
       # placeholders must stay outside <span>: span parts are set as raw icon text
       label: "<span>\ue950</span>"
-      label_alt: "<span>\ue950</span>{info[freq][current]:.0f} MHz · {info[cores][physical]} cores"
+      label_alt: "<span>\ue950</span>{info[percent][total]}%"
       update_interval: 2000
       hide_decimal: true
       cpu_thresholds:
