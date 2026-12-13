@@ -61,7 +61,7 @@ window_effects:
     # ** Exclusive to Windows 11 due to API limitations.
     border:
       enabled: true
-      color: '#FF5C33'
+      color: '#F0DA32'
 
     # Remove the title bar from the window's frame. Note that this can
     # cause rendering issues for some applications.
@@ -161,6 +161,7 @@ window_rules:
 #   alt + h/j/k/l or arrows          focus window
 #   alt + shift + h/j/k/l or arrows  move window
 #   alt + ctrl + h/j/k/l or arrows   resize window
+#   win + ctrl + arrows              resize window
 #   alt + 1-9 / alt + shift + 1-9    go to workspace / send window there
 #   alt + , .  / alt + shift + , .   prev/next workspace / send workspace to monitor
 #   alt + f / alt + ctrl + f         fullscreen / maximized (bar stays visible)
@@ -206,15 +207,16 @@ keybindings:
     bindings: ['alt+shift+l', 'alt+shift+right']
 
   # Same directions as resize mode: left/right narrower/wider,
-  # up/down taller/shorter.
+  # up/down taller/shorter. win+ctrl+arrows does the same; binding it here
+  # takes those keys over from the Windows virtual desktop switcher.
   - commands: ['resize --width -5%']
-    bindings: ['alt+ctrl+h', 'alt+ctrl+left']
+    bindings: ['alt+ctrl+h', 'alt+ctrl+left', 'lwin+ctrl+left', 'rwin+ctrl+left']
   - commands: ['resize --height -5%']
-    bindings: ['alt+ctrl+j', 'alt+ctrl+down']
+    bindings: ['alt+ctrl+j', 'alt+ctrl+down', 'lwin+ctrl+down', 'rwin+ctrl+down']
   - commands: ['resize --height +5%']
-    bindings: ['alt+ctrl+k', 'alt+ctrl+up']
+    bindings: ['alt+ctrl+k', 'alt+ctrl+up', 'lwin+ctrl+up', 'rwin+ctrl+up']
   - commands: ['resize --width +5%']
-    bindings: ['alt+ctrl+l', 'alt+ctrl+right']
+    bindings: ['alt+ctrl+l', 'alt+ctrl+right', 'lwin+ctrl+right', 'rwin+ctrl+right']
   - commands: ['wm-enable-binding-mode --name resize']
     bindings: ['alt+r']
 
@@ -315,4 +317,3 @@ keybindings:
     bindings: ['alt+shift+p']
   - commands: ['wm-exit']
     bindings: ['alt+shift+e']
-
