@@ -1,14 +1,14 @@
 /* windots yasb theme, inspired by "Adaptive Islands" (yasb.dev/themes).
    The first block is rewritten by `wallust run <image>` (Walzr): keep the names. */
 :root {
-  --yasb-bg: #0B0A0A;
-  --yasb-surface: #1A1919;
-  --yasb-hover: #282828;
+  --yasb-bg: #0C0A0A;
+  --yasb-surface: #1B1919;
+  --yasb-hover: #292827;
   --yasb-fg: #FFFFFF;
-  --yasb-muted: #858585;
-  --yasb-accent: #FF5C33;
-  --yasb-border: #232323;
-  --yasb-danger: #FF5C33;
+  --yasb-muted: #868585;
+  --yasb-accent: #F0DA32;
+  --yasb-border: #242322;
+  --yasb-danger: #C46B1E;
   --yasb-popup-bg: rgba(0, 0, 0, 0.78);
   --yasb-dialog-bg: rgb(0, 0, 0);
   --yasb-dialog-surface: rgb(22, 22, 22);

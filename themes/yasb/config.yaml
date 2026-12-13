@@ -43,6 +43,9 @@ widgets:
   # Search launcher (alt+space). Empty box = home page listing every mode; click one or type its prefix:
   #   (no prefix) apps     /  files & folders (Everything)   ?  web     =  calculator
   #   >  system commands   @  Windows settings   win  open windows   cb  clipboard history
+  #   wp  wallpapers (preview, random, wheels)    th  color themes (match wallpaper, random, built-in)
+  # wp and th come from patches/desktop_theme.py, copied into YASB's library.zip as
+  # core/widgets/services/quick_launch/providers/desktop_theme.py; YASB updates replace it.
   quick_launch:
     type: "yasb.quick_launch.QuickLaunchWidget"
     options:
@@ -279,7 +282,7 @@ widgets:
         direction: "down"
         offset_top: 8
 
-  # Left click: show details (no percentages). Right click: popup with graph.
+  # Left click: show details (no percentages). Popup menus are disabled.
   # CPU and memory share one indicator (anchor &stat_track): icon + fixed
   # 28x4 track to its right. Thresholds use "<=": low <=59 green,
   # medium 60-84 amber, high 85+ red. Track colors are hex because YASB paints
@@ -314,9 +317,9 @@ widgets:
                 "#E06B75", "#E06B75", "#E06B75", "#E06B75"]
       callbacks:
         on_left: "toggle_label"
-        on_right: "toggle_menu"
+        on_right: "do_nothing"
       menu:
-        enabled: true
+        enabled: false
         blur: true
         alignment: "right"
         offset_top: 8
@@ -335,9 +338,9 @@ widgets:
       progress_bar: *stat_track
       callbacks:
         on_left: "toggle_label"
-        on_right: "toggle_menu"
+        on_right: "do_nothing"
       menu:
-        enabled: true
+        enabled: false
         blur: true
         alignment: "right"
         offset_top: 8
@@ -478,7 +481,7 @@ widgets:
     options:
       label: "<span>\ue712</span>"
       tooltip: true
-      sections_order: ["system_controls", "quick_actions", "sliders", "power", "media"]
+      sections_order: ["system_controls", "quick_actions", "sliders", "media"]
       popup:
         alignment: "right"
         direction: "down"
@@ -518,7 +521,7 @@ widgets:
             play: "\ue768"
             pause: "\ue769"
         power:
-          show: true
+          show: false
           power_plan_title: "Power Plan"
           power_mode_title: "Power Mode"
           button_menu_icon: "\ue76c"
