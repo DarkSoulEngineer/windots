@@ -168,6 +168,7 @@ window_rules:
 #   alt + shift + f / alt + ctrl + shift + f
 #                                    floating / focus mode (on top)
 #   alt + t                          window borders on/off
+#   alt + shift + d                  hide/show all windows on the workspace
 # alt+space belongs to YASB quick launch, so GlazeWM does not bind it.
 
 binding_modes:
@@ -244,6 +245,10 @@ keybindings:
     bindings: ['alt+c']
   - commands: ['toggle-minimized']
     bindings: ['alt+m']
+  # Show desktop: hide every window on the focused workspace, press again
+  # to bring them back.
+  - commands: ['shell-exec --hide-window conhost.exe --headless powershell -NoProfile -ExecutionPolicy Bypass -File %userprofile%\.glzr\glazewm\scripts\toggle-hide-windows.ps1']
+    bindings: ['alt+shift+d']
   # Where the next tiled window opens: beside or below.
   - commands: ['toggle-tiling-direction']
     bindings: ['alt+v']
