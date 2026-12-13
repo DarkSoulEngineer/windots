@@ -13,3 +13,10 @@
 # OS
 Thumbs.db
 .DS_Store
+
+# Build output, runtime logs, local-only data
+themes/yasb/wheel_rs/target/
+*.log
+*.bak.css
+themes/yasb/gcal/config.json
+themes/yasb/gcal/events*.json

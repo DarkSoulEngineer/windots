@@ -57,7 +57,10 @@ window_behavior:
       centered: true
       shown_on_top: false
     fullscreen:
-      maximized: true
+      # false = GlazeWM sizes the window to the whole monitor, so it covers the
+      # yasb bar (which reserves work area but is not always-on-top).
+      # true = OS maximize, which stops below the bar.
+      maximized: false
       shown_on_top: false
 
 workspaces:

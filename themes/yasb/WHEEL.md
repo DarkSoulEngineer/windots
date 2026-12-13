@@ -5,7 +5,7 @@ Custom native wheel replacing the built-in YASB gallery — same leaning-strip d
 - **Left-click** (`--local`): local wallpapers from `Pictures\Wallpapers`, no search bar.
 - **Right-click** (`--wallhaven`): Wallhaven online wallpapers with search bar on top.
 
-Features: leaning edge-to-edge strip, selected card sharp/larger centered, ±1/±2 opaque with a touch of blue, extremities transparent, slightly blurred desktop backdrop (YASB bar stays sharp), smooth one-step snap (wheel + arrow keys), auto-select on open, click-outside/Esc to close, single instance only.
+Features: leaning edge-to-edge strip, selected card sharp/larger centered, ±1/±2 opaque with a touch of blue, extremities transparent, full-screen blurred desktop backdrop, smooth one-step snap (wheel + arrow keys), auto-select on open, click-outside/Esc to close, single instance only.
 
 ## Files
 

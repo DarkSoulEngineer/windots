@@ -35,8 +35,8 @@ bars:
     widgets:
       left: ["quick_launch", "glazewm_workspaces", "taskbar"]
       center: ["media", "clock", "audio_visualizer"]
-      # Right island is split into pills: PC stats | weather | controls
-      right: ["group_stats", "open_meteo", "group_controls"]
+      # Right island is split into pills: weather | PC stats | controls
+      right: ["open_meteo", "group_stats", "group_controls"]
 
 widgets:
   # ================= left island =================
@@ -203,7 +203,7 @@ widgets:
       label_alt: "{%a, %d %b  %H:%M}"
       timezones: []
       calendar:
-        blur: true
+        blur: false
         round_corners: true
         alignment: "center"
         direction: "down"
@@ -360,7 +360,7 @@ widgets:
       update_interval: 3600
       tooltip: true
       run_after:
-        - "\"C:\\Users\\Admin\\.cargo\\bin\\wallust.exe\" run -q {image}"
+        - "\"C:\\Users\\Admin\\walzr\\target\\release\\wallust.exe\" run -q {image}"
       engine:
         enabled: true
         animation: "circle"
