@@ -74,6 +74,7 @@ fn main() -> Result<()> {
             //empty image_path cuz it's not used
             if ! skip_templates { conf.write_entry(&WalStr::Theme(theme), &colors, quiet)?; }
             if ! quiet { colors.done() }
+            apply_desktop_colors(&colors);
         },
         args::Subcmds::Cs { colorscheme, format } => {
             let (walstr, colors) = themes::search_theme_or_cs(&colorscheme, quiet, &conf.dir, format)?;
@@ -94,6 +95,7 @@ fn main() -> Result<()> {
             if ! skip_templates { conf.write_entry(&walstr, &colors, quiet)?;
             }
             if ! quiet { colors.done() }
+            apply_desktop_colors(&colors);
         },
         args::Subcmds::Debug => {
             use cache::CACHE_VER;
@@ -170,15 +172,20 @@ fn run(conf: &mut config::Config, cache_path: &Path, cli: &args::WallustArgs, g:
 
     // println!("{:?}", colors); // DEBUG ONLY
 
-    // Apply to GlazeWM (Windows only)
-    #[cfg(target_os = "windows")]
-    {
-        apply_glazewm_colors(&colors)
-            .unwrap_or_else(|e| eprintln!("Failed to update GlazeWM: {:?}", e));
-    
-        apply_yasb_colors(&colors)
-            .unwrap_or_else(|e| eprintln!("Failed to update yasb theme: {:?}", e));
-    }
+    apply_desktop_colors(&colors);
 
     Ok(())
+}
+
+/// Push a palette to the GlazeWM borders and the yasb stylesheet. Shared by `run`, `theme` and
+/// `cs`, so a built-in theme re-colors the desktop the same way a wallpaper does.
+fn apply_desktop_colors(colors: &wallust::colors::Colors) {
+    #[cfg(target_os = "windows")]
+    {
+        apply_glazewm_colors(colors)
+            .unwrap_or_else(|e| eprintln!("Failed to update GlazeWM: {:?}", e));
+
+        apply_yasb_colors(colors)
+            .unwrap_or_else(|e| eprintln!("Failed to update yasb theme: {:?}", e));
+    }
 }
