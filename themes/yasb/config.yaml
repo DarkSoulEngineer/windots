@@ -255,7 +255,7 @@ widgets:
     type: "yasb.grouper.GrouperWidget"
     options:
       class_name: "pill pill-controls"
-      widgets: ["systray", "wifi", "wallpapers", "control_center"]
+      widgets: ["wallpapers", "control_center"]
 
   systray:
     type: "yasb.systray.SystrayWidget"
@@ -279,20 +279,39 @@ widgets:
         direction: "down"
         offset_top: 8
 
-  # Left click: swap the value for details. Right click: popup with graph.
+  # Left click: show details (no percentages). Right click: popup with graph.
+  # CPU and memory share one indicator (anchor &stat_track): icon + fixed
+  # 28x4 track to its right. Thresholds use "<=": low <=59 green,
+  # medium 60-84 amber, high 85+ red. Track colors are hex because YASB paints
+  # the bar in code, not QSS; they mirror --status-ok/-warn/-danger in styles.css.
+  # YASB 2.0.9 only paints a color list as a static gradient across the track,
+  # so the fill reads green to 59%, amber 60-84%, red from 85% (21 stops, 5% apart).
   cpu:
     type: "yasb.cpu.CpuWidget"
     options:
+      # The bar shows the load, so the label is the icon only.
       # placeholders must stay outside <span>: span parts are set as raw icon text
-      label: "<span>\ue950</span>{info[percent][total]}% {info[histograms][cpu_percent]}"
+      label: "<span>\ue950</span>"
       label_alt: "<span>\ue950</span>{info[freq][current]:.0f} MHz · {info[cores][physical]} cores"
       update_interval: 2000
       hide_decimal: true
-      histogram_num_columns: 4
       cpu_thresholds:
-        low: 35
-        medium: 65
-        high: 85
+        low: 59
+        medium: 84
+        high: 100
+      progress_bar: &stat_track
+        enabled: true
+        progress_type: "linear_horizontal"
+        position: "right"
+        size: 28
+        thickness: 4
+        radius: 2
+        background_color: "#2C2B2B"
+        animation: true
+        color: ["#7BC47F", "#7BC47F", "#7BC47F", "#7BC47F", "#7BC47F", "#7BC47F",
+                "#7BC47F", "#7BC47F", "#7BC47F", "#7BC47F", "#7BC47F", "#7BC47F",
+                "#E2B341", "#E2B341", "#E2B341", "#E2B341", "#E2B341",
+                "#E06B75", "#E06B75", "#E06B75", "#E06B75"]
       callbacks:
         on_left: "toggle_label"
         on_right: "toggle_menu"
@@ -305,14 +324,15 @@ widgets:
   memory:
     type: "yasb.memory.MemoryWidget"
     options:
-      label: "<span>\ue964</span>{virtual_mem_percent}%"
+      label: "<span>\ue964</span>"
       label_alt: "<span>\ue964</span>{virtual_mem_used}/{virtual_mem_total}"
       update_interval: 4000
       hide_decimal: true
       memory_thresholds:
-        low: 55
-        medium: 75
-        high: 90
+        low: 59
+        medium: 84
+        high: 100
+      progress_bar: *stat_track
       callbacks:
         on_left: "toggle_label"
         on_right: "toggle_menu"
@@ -401,7 +421,10 @@ widgets:
   wifi:
     type: "yasb.wifi.WifiWidget"
     options:
-      label: "<span>{wifi_icon}</span>{wifi_strength}%"
+      # Icon only on the bar; the icon's bar count is the signal level.
+      # Left click: network menu (status, SSID, signal bars, nearby networks).
+      # Middle click: show the SSID inline. Right click: Windows network settings.
+      label: "<span>{wifi_icon}</span>"
       label_alt: "<span>{wifi_icon}</span>{wifi_name}"
       update_interval: 5000
       wifi_icons: ["\ueb5e", "\ue872", "\ue873", "\ue874", "\ue701"]
@@ -410,24 +433,34 @@ widgets:
       ethernet_icon: "\ue839"
       get_exact_wifi_strength: true   # falls back to bar-based strength without location access
       callbacks:
-        on_left: "toggle_label"
+        on_left: "toggle_menu"
+        on_middle: "toggle_label"
         on_right: "exec cmd.exe /c start ms-settings:network"
+      menu_config:
+        blur: true
+        alignment: "right"
+        direction: "down"
+        offset_top: 8
 
   battery:
     type: "yasb.battery.BatteryWidget"
     options:
+      # Windows-style: neutral battery glyph + percent; click for time left.
       label: "<span>{icon}</span>{percent}%"
-      label_alt: "<span>{icon}</span>{percent}% · {time_remaining}"
+      label_alt: "<span>{icon}</span>{time_remaining}"
       hide_unsupported: true
       time_remaining_natural: true
-      # On AC power Windows reports an "unlimited" time left; say so plainly.
-      time_remaining_unlimited_icon: "AC"
+      # On AC power Windows reports an "unlimited" time left. YASB prints
+      # "unknown" (not configurable) when on battery and Windows has no estimate yet.
+      time_remaining_unlimited_icon: "plugged in"
       charging_options:
         icon_format: "{charging_icon}"
         blink_charging_icon: false
+      # "<=" thresholds pick the glyph's fill level. Only critical/low (<=24%)
+      # are colored (red), like the Windows tray icon; everything else is neutral.
       status_thresholds:
         critical: 10
-        low: 20
+        low: 24
         medium: 60
         high: 90
         full: 100
@@ -437,7 +470,7 @@ widgets:
         icon_low: "\ue853"
         icon_medium: "\ue855"
         icon_high: "\ue857"
-        icon_full: "\ue859"
+        icon_full: "\ue83f"
 
   # Replaces the old home + power menu: lock, settings, power, quick toggles, sliders, media.
   control_center:

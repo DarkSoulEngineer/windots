@@ -42,8 +42,11 @@
   --pill-inset-y: 5px;
   --pill-inset-x: 4px;
   --pill-widget-pad: 6px;
+  --status-ok: #7BC47F;
   --status-warn: #E2B341;
   --status-danger: #E06B75;
+  /* CPU/RAM value width: fits "100%" so the track never moves. */
+  --stat-value-min-width: 30px;
 }
 /* Global Defaults */
 * {
@@ -1455,8 +1458,9 @@
 }
 .open-meteo-widget .icon { color: var(--yasb-fg); }
 
-/* Threshold colors from cpu_thresholds / memory_thresholds: amber past
-   "medium", rose past "high". Below "medium" the stat keeps the normal color. */
+/* Threshold colors from cpu_thresholds / memory_thresholds (config.yaml):
+   60-84% amber, 85%+ rose. Below 60% the text keeps the normal color and the
+   track shows green, so the bar stays calm at idle. */
 .cpu-widget .label.status-medium,
 .cpu-widget .icon.status-medium,
 .memory-widget .label.status-medium,
@@ -1470,11 +1474,96 @@
 .memory-widget .label.status-critical,
 .memory-widget .icon.status-critical { color: var(--status-danger); }
 
+/* CPU/RAM activity track (progress_bar in config.yaml): the main label is the
+   icon only, so the track sits right after it. The alt (clicked) CPU text is
+   right-aligned in a fixed slot so the track does not jump. */
+.cpu-widget .progress-container,
+.memory-widget .progress-container { margin-left: var(--space-3); }
+.cpu-widget .label {
+    min-width: var(--stat-value-min-width);
+    qproperty-alignment: 'AlignRight | AlignVCenter';
+}
+
+/* Battery, Windows tray style: the glyph's fill shows the level, so icon and
+   value stay neutral and only turn rose at 24% or below (status_thresholds).
+   Charging and plugged-in states use the charging glyph, also neutral. */
+.battery-widget .icon { color: var(--yasb-fg); }
 .battery-widget .icon.status-low,
 .battery-widget .icon.status-critical,
 .battery-widget .label.status-low,
 .battery-widget .label.status-critical { color: var(--status-danger); }
-.battery-widget .icon.status-charging { color: var(--yasb-accent); }
+
+/* Wi-Fi network menu (left click on the Wi-Fi icon). Signal is shown by the
+   bar glyph in .icon; the numeric .strength column is collapsed. */
+.wifi-menu {
+    background-color: var(--yasb-popup-bg);
+    min-width: 320px;
+    max-height: 420px;
+}
+.wifi-menu .progress-bar { max-height: 2px; color: var(--yasb-fg); }
+.wifi-menu .header {
+    font-size: 14px;
+    font-weight: 600;
+    padding: 12px 14px;
+    border-bottom: 1px solid var(--yasb-white-alpha-07);
+}
+.wifi-menu .error-message {
+    font-size: 12px;
+    font-weight: 600;
+    padding: 8px 14px;
+    color: var(--status-danger);
+}
+.wifi-menu .wifi-list { background-color: transparent; padding: 6px; }
+.wifi-menu .wifi-item {
+    min-height: 36px;
+    padding: 2px 10px;
+    margin: 1px 0;
+    border-radius: 8px;
+}
+.wifi-menu .wifi-item:hover { background-color: var(--yasb-white-alpha-07); }
+.wifi-menu .wifi-item[active=true] { background-color: var(--yasb-white-alpha-10); }
+.wifi-menu .wifi-item .icon {
+    font-family: var(--icons-font);
+    font-size: 16px;
+    margin-right: 10px;
+}
+.wifi-menu .wifi-item .name { font-size: 13px; font-weight: 600; }
+.wifi-menu .wifi-item .status { font-size: 12px; color: var(--yasb-muted); }
+.wifi-menu .wifi-item .strength { max-width: 0px; padding: 0; margin: 0; }
+.wifi-menu .wifi-item .password {
+    background-color: var(--yasb-white-alpha-05);
+    border: 1px solid var(--yasb-white-alpha-07);
+    border-radius: 6px;
+    padding: 4px 8px;
+    font-size: 12px;
+}
+.wifi-menu .wifi-item .controls-container { padding-top: 6px; }
+.wifi-menu .wifi-item .connect {
+    background-color: var(--yasb-white-alpha-10);
+    border-radius: 6px;
+    padding: 4px 12px;
+    font-size: 12px;
+    font-weight: 600;
+}
+.wifi-menu .wifi-item .connect:hover { background-color: var(--yasb-white-alpha-15); }
+.wifi-menu .footer {
+    padding: 10px 14px;
+    border-top: 1px solid var(--yasb-white-alpha-07);
+}
+.wifi-menu .footer .settings-button {
+    background-color: transparent;
+    color: var(--yasb-muted);
+    font-size: 12px;
+    font-weight: 600;
+}
+.wifi-menu .footer .settings-button:hover { color: var(--yasb-fg); }
+.wifi-menu .footer .refresh-icon {
+    background-color: transparent;
+    font-family: var(--icons-font);
+    font-size: 14px;
+    color: var(--yasb-muted);
+}
+.wifi-menu .footer .refresh-icon:hover { color: var(--yasb-fg); }
 
 .notification-widget .icon.new-notification { color: var(--yasb-accent); }
 
