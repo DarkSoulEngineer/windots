@@ -182,15 +182,19 @@ widgets:
         alignment: "center"
         direction: "down"
         offset_top: 8
+        thumbnail_size: 88
         thumbnail_corner_radius: 10
+        max_title_size: 80
+        max_source_size: 24
         show_volume_slider: true
       media_menu_icons:
         play: "\ue768"
         pause: "\ue769"
         prev_track: "\ue892"
         next_track: "\ue893"
-        mute: "\ue74f"
-        unmute: "\ue767"
+        # "mute" is shown while audio plays, "unmute" while muted
+        mute: "\ue767"
+        unmute: "\ue74f"
       callbacks:
         on_left: "toggle_media_menu"
         on_middle: "toggle_play_pause"
@@ -275,13 +279,23 @@ widgets:
         direction: "down"
         offset_top: 8
 
+  # Left click: swap the value for details. Right click: popup with graph.
   cpu:
     type: "yasb.cpu.CpuWidget"
     options:
-      label: "<span>\ue950</span>{info[percent][total]}%"
-      label_alt: "<span>\ue950</span>{info[freq][current]:.0f} MHz"
+      # placeholders must stay outside <span>: span parts are set as raw icon text
+      label: "<span>\ue950</span>{info[percent][total]}% {info[histograms][cpu_percent]}"
+      label_alt: "<span>\ue950</span>{info[freq][current]:.0f} MHz · {info[cores][physical]} cores"
       update_interval: 2000
       hide_decimal: true
+      histogram_num_columns: 4
+      cpu_thresholds:
+        low: 35
+        medium: 65
+        high: 85
+      callbacks:
+        on_left: "toggle_label"
+        on_right: "toggle_menu"
       menu:
         enabled: true
         blur: true
@@ -292,9 +306,16 @@ widgets:
     type: "yasb.memory.MemoryWidget"
     options:
       label: "<span>\ue964</span>{virtual_mem_percent}%"
-      label_alt: "<span>\ue964</span>{virtual_mem_free} free"
+      label_alt: "<span>\ue964</span>{virtual_mem_used}/{virtual_mem_total}"
       update_interval: 4000
       hide_decimal: true
+      memory_thresholds:
+        low: 55
+        medium: 75
+        high: 90
+      callbacks:
+        on_left: "toggle_label"
+        on_right: "toggle_menu"
       menu:
         enabled: true
         blur: true
@@ -380,11 +401,14 @@ widgets:
   wifi:
     type: "yasb.wifi.WifiWidget"
     options:
-      label: "<span>{wifi_icon}</span>"
+      label: "<span>{wifi_icon}</span>{wifi_strength}%"
       label_alt: "<span>{wifi_icon}</span>{wifi_name}"
       update_interval: 5000
       wifi_icons: ["\ueb5e", "\ue872", "\ue873", "\ue874", "\ue701"]
+      ethernet_label: "<span>{wifi_icon}</span>"
+      ethernet_label_alt: "<span>{wifi_icon}</span>{ip_addr}"
       ethernet_icon: "\ue839"
+      get_exact_wifi_strength: true   # falls back to bar-based strength without location access
       callbacks:
         on_left: "toggle_label"
         on_right: "exec cmd.exe /c start ms-settings:network"
@@ -393,12 +417,20 @@ widgets:
     type: "yasb.battery.BatteryWidget"
     options:
       label: "<span>{icon}</span>{percent}%"
-      label_alt: "<span>{icon}</span>{time_remaining}"
+      label_alt: "<span>{icon}</span>{percent}% · {time_remaining}"
       hide_unsupported: true
       time_remaining_natural: true
+      # On AC power Windows reports an "unlimited" time left; say so plainly.
+      time_remaining_unlimited_icon: "AC"
       charging_options:
         icon_format: "{charging_icon}"
         blink_charging_icon: false
+      status_thresholds:
+        critical: 10
+        low: 20
+        medium: 60
+        high: 90
+        full: 100
       status_icons:
         icon_charging: "\ue83e"
         icon_critical: "\ue851"

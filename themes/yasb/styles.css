@@ -29,7 +29,23 @@
   --yasb-tooltip-border: rgb(40, 40, 42);
   --icons-font: "Segoe Fluent Icons";
   --system-font: "Segoe UI Variable Text", "Segoe UI";
-}/* Global Defaults */
+}
+/* windots additions: layout tokens for the right-side pills and fixed
+   semantic colors for stat thresholds. Kept out of the first block so
+   `wallust run <image>` never rewrites them. */
+:root {
+  --space-1: 2px;
+  --space-2: 4px;
+  --space-3: 6px;
+  --space-4: 8px;
+  --pill-radius: 11px;
+  --pill-inset-y: 5px;
+  --pill-inset-x: 4px;
+  --pill-widget-pad: 6px;
+  --status-warn: #E2B341;
+  --status-danger: #E06B75;
+}
+/* Global Defaults */
 * {
     font-size: 12px;
     font-weight: 400;
@@ -1304,27 +1320,127 @@
 .battery-widget:hover { background-color: var(--yasb-white-alpha-20); }
 .media-menu {
     background-color: var(--yasb-popup-bg);
-    min-width: 420px;
-    max-width: 420px;
+    min-width: 400px;
+    max-width: 400px;
 }
-.media-menu .title { font-size: 14px; font-weight: 700; color: var(--yasb-fg); }
-.media-menu .artist { font-size: 12px; font-weight: 600; color: var(--yasb-muted); }
+.media-menu .no-media { color: var(--yasb-muted); font-size: 13px; padding: 16px; }
+
+/* track info: thumbnail sets the row height, text sits 16px to its right */
+.media-menu .title {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--yasb-fg);
+    margin: 2px 0 0 16px;
+}
+.media-menu .artist {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--yasb-muted);
+    margin: 2px 0 0 16px;
+}
+.media-menu .source {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--yasb-muted);
+    background-color: var(--yasb-white-alpha-06);
+    border-radius: 6px;
+    padding: 2px 8px;
+}
+
+/* transport */
 .media-menu .btn {
     font-family: var(--icons-font);
-    font-size: 16px;
-    color: var(--yasb-fg);
+    font-size: 14px;
+    color: var(--yasb-white-alpha-80);
     background: transparent;
     border: none;
-    border-radius: 8px;
-    min-width: 36px;
-    min-height: 36px;
+    border-radius: 16px;
+    min-width: 32px;
+    max-width: 32px;
+    min-height: 32px;
+    max-height: 32px;
 }
-.media-menu .btn:hover { background-color: var(--yasb-white-alpha-10); }
-.media-menu .btn.play { background-color: var(--yasb-white-alpha-10); }
-.media-menu .btn.disabled { color: var(--yasb-white-alpha-30); }
-.media-menu .progress-slider { min-height: 14px; }
-.media-menu .playback-time { color: var(--yasb-muted); font-size: 11px; }
-.media-menu .source { color: var(--yasb-muted); font-size: 11px; }
+.media-menu .btn.prev { margin-left: 12px; }
+.media-menu .btn:hover { color: var(--yasb-fg); background-color: var(--yasb-white-alpha-10); }
+.media-menu .btn.play {
+    font-size: 16px;
+    color: var(--yasb-bg);
+    background-color: var(--yasb-fg);
+    border-radius: 18px;
+    min-width: 36px;
+    max-width: 36px;
+    min-height: 36px;
+    max-height: 36px;
+    margin: 0 6px;
+}
+.media-menu .btn.play:hover { color: var(--yasb-bg); background-color: var(--yasb-white-alpha-80); }
+.media-menu .btn.disabled,
+.media-menu .btn.disabled:hover { color: var(--yasb-white-alpha-30); background-color: transparent; }
+.media-menu .btn.play.disabled,
+.media-menu .btn.play.disabled:hover { color: var(--yasb-white-alpha-30); background-color: var(--yasb-white-alpha-06); }
+
+/* timeline */
+.media-menu .media-timeline-container { margin-top: 14px; }
+.media-menu .progress-slider { min-height: 14px; max-height: 14px; }
+.media-menu .progress-slider::groove {
+    height: 4px;
+    border-radius: 2px;
+    background: var(--yasb-white-alpha-15);
+}
+.media-menu .progress-slider::sub-page {
+    height: 4px;
+    border-radius: 2px;
+    background: var(--yasb-accent);
+}
+.media-menu .progress-slider::handle {
+    width: 12px;
+    height: 12px;
+    margin: -4px 0;
+    border-radius: 6px;
+    background: var(--yasb-fg);
+}
+.media-menu .playback-time {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--yasb-muted);
+    margin-top: 4px;
+}
+
+/* per-app volume: compact pill matching the thumbnail height */
+.media-menu .app-volume-container {
+    background-color: var(--yasb-white-alpha-05);
+    border-radius: 12px;
+    padding: 10px 6px 6px 6px;
+    margin-left: 12px;
+}
+.media-menu .app-volume-container .volume-slider { min-height: 48px; max-height: 48px; }
+.media-menu .app-volume-container .volume-slider::groove {
+    width: 4px;
+    border-radius: 2px;
+    background: var(--yasb-white-alpha-15);
+}
+.media-menu .app-volume-container .volume-slider::add-page {
+    width: 4px;
+    border-radius: 2px;
+    background: var(--yasb-white-alpha-70);
+}
+.media-menu .app-volume-container .volume-slider::sub-page { background: transparent; }
+.media-menu .app-volume-container .volume-slider::handle {
+    width: 10px;
+    height: 10px;
+    margin: 0 -3px;
+    border-radius: 5px;
+    background: var(--yasb-fg);
+}
+.media-menu .app-volume-container .mute-button,
+.media-menu .app-volume-container .unmute-button {
+    font-family: var(--icons-font);
+    font-size: 13px;
+    color: var(--yasb-muted);
+    margin-top: 6px;
+}
+.media-menu .app-volume-container .mute-button:hover { color: var(--yasb-fg); }
+.media-menu .app-volume-container .unmute-button { color: var(--yasb-accent); }
 
 /* ---------- system stats ---------- */
 .cpu-widget .label,
@@ -1339,10 +1455,26 @@
 }
 .open-meteo-widget .icon { color: var(--yasb-fg); }
 
+/* Threshold colors from cpu_thresholds / memory_thresholds: amber past
+   "medium", rose past "high". Below "medium" the stat keeps the normal color. */
+.cpu-widget .label.status-medium,
+.cpu-widget .icon.status-medium,
+.memory-widget .label.status-medium,
+.memory-widget .icon.status-medium { color: var(--status-warn); }
+.cpu-widget .label.status-high,
+.cpu-widget .icon.status-high,
+.cpu-widget .label.status-critical,
+.cpu-widget .icon.status-critical,
+.memory-widget .label.status-high,
+.memory-widget .icon.status-high,
+.memory-widget .label.status-critical,
+.memory-widget .icon.status-critical { color: var(--status-danger); }
+
 .battery-widget .icon.status-low,
 .battery-widget .icon.status-critical,
 .battery-widget .label.status-low,
-.battery-widget .label.status-critical { color: var(--yasb-danger); }
+.battery-widget .label.status-critical { color: var(--status-danger); }
+.battery-widget .icon.status-charging { color: var(--yasb-accent); }
 
 .notification-widget .icon.new-notification { color: var(--yasb-accent); }
 
@@ -1350,18 +1482,25 @@
 .control-center-menu .section.quick-actions .button.active .icon { color: var(--yasb-accent-fg); }
 .clock-popup.calendar .calendar-table::item:selected { color: var(--yasb-accent-fg); }
 
-/* ---------- right island: separate pills for PC stats and controls ---------- */
+/* ---------- right island: separate pills for PC stats and controls ----------
+   One capsule shape and one horizontal rhythm shared by both groups; the
+   bar height is unchanged (pill height = bar height - 2 * inset). */
 .pill {
-    background-color: rgba(255, 255, 255, 0.04);
-    border: 1px solid rgba(255, 255, 255, 0.07);
-    border-radius: 11px;
-    margin: 5px 4px;
-    padding: 0 4px;
+    background-color: var(--yasb-white-alpha-05);
+    border: 1px solid var(--yasb-white-alpha-07);
+    border-radius: var(--pill-radius);
+    margin: var(--pill-inset-y) var(--pill-inset-x);
+    padding: 0 var(--space-1);
 }
-.pill .widget { margin: 2px 0; border-radius: 8px; }
+.pill .widget {
+    margin: var(--space-1) 0;
+    border-radius: 8px;
+    padding: 0 var(--pill-widget-pad);
+}
 .pill .widget:hover { background-color: var(--yasb-white-alpha-10); }
-.pill-stats .widget { padding: 0 7px; }
-.pill-controls .widget { padding: 0 6px; }
+.pill .widget .icon { padding-right: var(--space-2); }
+.pill .widget:hover .icon { color: var(--yasb-fg); }
+.pill .widget .label { padding-bottom: 1px; }
 .systray:hover { background-color: transparent; }
 
 /* ---------- Google Calendar in the notch ---------- */

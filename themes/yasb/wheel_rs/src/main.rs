@@ -1322,6 +1322,8 @@ impl eframe::App for WheelApp {
         let screen = ctx.screen_rect();
         let center = screen.center();
         let strip_cy = center.y + 27.0;
+        // The local folder is small enough to browse; only Wallhaven needs a search field.
+        let show_search = !self.local;
         // Pill sits 16px above the active card's top edge, centered on it.
         let search_rect = Rect::from_center_size(
             Pos2::new(center.x, strip_cy - THUMB_H * SELECTED_SCALE / 2.0 - 16.0 - SEARCH_H / 2.0),
@@ -1359,14 +1361,14 @@ impl eframe::App for WheelApp {
                 return;
             }
         }
-        if tab {
+        if tab && show_search {
             if self.search_focused {
                 if let Some(id) = self.search_id { ctx.memory_mut(|m| m.surrender_focus(id)); }
             } else {
                 self.want_search_focus = true;
             }
         }
-        if backspace && !self.search_focused {
+        if backspace && show_search && !self.search_focused {
             self.query.pop();
             self.search_dirty = true;
             self.last_change = Instant::now();
@@ -1392,7 +1394,7 @@ impl eframe::App for WheelApp {
             else if self.wheel_acc >= 60.0 { self.wheel_acc = 0.0; self.select(self.selected - 1); }
         }
         // Typing anywhere -> search
-        if !self.search_focused {
+        if show_search && !self.search_focused {
             let texts: Vec<String> = ctx.input(|i| i.events.iter().filter_map(|e| {
                 if let egui::Event::Text(t) = e { Some(t.clone()) } else { None }
             }).collect());
@@ -1407,7 +1409,7 @@ impl eframe::App for WheelApp {
         let (clicked, pos) = ctx.input(|i| (i.pointer.button_pressed(egui::PointerButton::Primary), i.pointer.interact_pos()));
         if clicked {
             if let Some(p) = pos {
-                if search_rect.contains(p) {
+                if show_search && search_rect.contains(p) {
                     if clear_rect.contains(p) && !self.query.is_empty() {
                         self.query.clear();
                         self.search_dirty = true;
@@ -1433,45 +1435,47 @@ impl eframe::App for WheelApp {
             if let Some(tex) = &self.backdrop {
                 painter.image(tex.id(), screen, egui::Rect::from_min_max(Pos2::ZERO, Pos2::new(1.0, 1.0)), Color32::WHITE);
             }
-            // Search pill: dark glass, wallust accent when focused.
-            let pill = Rounding::same(SEARCH_H / 2.0);
-            painter.rect_filled(search_rect, pill, Color32::from_rgba_unmultiplied(20, 20, 24, 224));
-            let focused = self.search_focused;
-            painter.rect_stroke(search_rect, pill, Stroke::new(1.0_f32, Color32::from_rgba_unmultiplied(255, 255, 255, 64)));
+            if show_search {
+                // Search pill: dark glass, wallust accent when focused.
+                let pill = Rounding::same(SEARCH_H / 2.0);
+                painter.rect_filled(search_rect, pill, Color32::from_rgba_unmultiplied(20, 20, 24, 224));
+                let focused = self.search_focused;
+                painter.rect_stroke(search_rect, pill, Stroke::new(1.0_f32, Color32::from_rgba_unmultiplied(255, 255, 255, 64)));
 
-            let icon_col = if focused { self.theme.fg } else { self.theme.muted };
-            let icon_c = Pos2::new(search_rect.left() + 14.0 + 7.0, search_rect.center().y);
-            painter.circle_stroke(icon_c + Vec2::new(-1.0, -1.0), 5.0, Stroke::new(1.5_f32, icon_col));
-            painter.line_segment([icon_c + Vec2::new(2.5, 2.5), icon_c + Vec2::new(6.0, 6.0)], Stroke::new(1.5_f32, icon_col));
+                let icon_col = if focused { self.theme.fg } else { self.theme.muted };
+                let icon_c = Pos2::new(search_rect.left() + 14.0 + 7.0, search_rect.center().y);
+                painter.circle_stroke(icon_c + Vec2::new(-1.0, -1.0), 5.0, Stroke::new(1.5_f32, icon_col));
+                painter.line_segment([icon_c + Vec2::new(2.5, 2.5), icon_c + Vec2::new(6.0, 6.0)], Stroke::new(1.5_f32, icon_col));
 
-            if !self.query.is_empty() {
-                let hovered = clear_rect.contains(ctx.input(|i| i.pointer.hover_pos()).unwrap_or(Pos2::ZERO));
-                painter.text(clear_rect.center(), Align2::CENTER_CENTER, "\u{00D7}", FontId::proportional(16.0),
-                    if hovered { self.theme.fg } else { self.theme.muted });
-            }
+                if !self.query.is_empty() {
+                    let hovered = clear_rect.contains(ctx.input(|i| i.pointer.hover_pos()).unwrap_or(Pos2::ZERO));
+                    painter.text(clear_rect.center(), Align2::CENTER_CENTER, "\u{00D7}", FontId::proportional(16.0),
+                        if hovered { self.theme.fg } else { self.theme.muted });
+                }
 
-            let right_pad = if self.query.is_empty() { 14.0 } else { 34.0 };
-            let row_h = ctx.fonts(|f| f.row_height(&FontId::proportional(14.0)));
-            let field = Rect::from_min_size(
-                Pos2::new(search_rect.left() + 36.0, search_rect.center().y - row_h / 2.0),
-                Vec2::new(search_rect.width() - 36.0 - right_pad, row_h),
-            );
-            let resp = ui.put(field, egui::TextEdit::singleline(&mut self.query)
-                .frame(false)
-                .margin(egui::Margin::ZERO)
-                .desired_width(field.width())
-                .font(FontId::proportional(14.0))
-                .text_color(self.theme.fg)
-                .hint_text(if self.local { "Filter wallpapers..." } else { "Search Wallhaven..." }));
-            self.search_id = Some(resp.id);
-            self.search_focused = resp.has_focus();
-            if self.want_search_focus {
-                resp.request_focus();
-                self.want_search_focus = false;
-            }
-            if resp.changed() {
-                self.search_dirty = true;
-                self.last_change = Instant::now();
+                let right_pad = if self.query.is_empty() { 14.0 } else { 34.0 };
+                let row_h = ctx.fonts(|f| f.row_height(&FontId::proportional(14.0)));
+                let field = Rect::from_min_size(
+                    Pos2::new(search_rect.left() + 36.0, search_rect.center().y - row_h / 2.0),
+                    Vec2::new(search_rect.width() - 36.0 - right_pad, row_h),
+                );
+                let resp = ui.put(field, egui::TextEdit::singleline(&mut self.query)
+                    .frame(false)
+                    .margin(egui::Margin::ZERO)
+                    .desired_width(field.width())
+                    .font(FontId::proportional(14.0))
+                    .text_color(self.theme.fg)
+                    .hint_text("Search Wallhaven..."));
+                self.search_id = Some(resp.id);
+                self.search_focused = resp.has_focus();
+                if self.want_search_focus {
+                    resp.request_focus();
+                    self.want_search_focus = false;
+                }
+                if resp.changed() {
+                    self.search_dirty = true;
+                    self.last_change = Instant::now();
+                }
             }
             self.paint_strip(&painter, center.x, strip_cy);
         });
