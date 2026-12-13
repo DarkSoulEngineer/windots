@@ -1,42 +1,88 @@
 general:
-  startup_commands:
-    - 'shell-exec --hide-window yasb'
-    - 'shell-exec --hide-window hex start'
-  shutdown_commands: ['shell-exec --hide-window taskkill /IM yasb.exe /F']
+  # Commands to run when the WM has started. The bar is YASB, which
+  # starts itself at login, so nothing needs launching here.
+  startup_commands: []
+
+  # Commands to run just before the WM is shutdown.
+  shutdown_commands: []
+
+  # Commands to run after the WM config is reloaded.
   config_reload_commands: []
 
-  focus_follows_cursor: true
-  toggle_workspace_on_refocus: true   # press alt+N on the current workspace to jump back
+  # Whether to automatically focus windows underneath the cursor.
+  focus_follows_cursor: false
+
+  # Whether to switch back and forth between the previously focused
+  # workspace when focusing the current workspace.
+  # On: pressing alt+<number> of the current workspace jumps back to the
+  # previous one.
+  toggle_workspace_on_refocus: true
 
   cursor_jump:
+    # Whether to automatically move the cursor on the specified trigger.
     enabled: true
+
+    # Trigger for cursor jump:
+    # - 'monitor_focus': Jump when focus changes between monitors.
+    # - 'window_focus': Jump when focus changes between windows.
     trigger: 'monitor_focus'
 
+  # How windows should be hidden when switching workspaces.
+  # - 'cloak': (Windows-only) Recommended option for Windows.
+  # - 'hide': (Windows-only) Legacy option for Windows. Has stability issues with some apps.
+  # - 'place_in_corner': Artifically hides the window by placing it in the corner of the
+  #   monitor. On macOS, this is always used instead of cloak/hide.
   hide_method: 'cloak'
+
+  # Affects which windows get shown in the native Windows taskbar. Has no
+  # effect if `hide_method: 'hide'`.
+  # - 'true': Show all windows (regardless of workspace).
+  # - 'false': Only show windows from the currently shown workspaces.
   show_all_in_taskbar: false
 
 gaps:
+  # Whether to scale the gaps with the DPI of the monitor.
   scale_with_dpi: true
-  inner_gap: '8px'
+
+  # Gap between adjacent windows.
+  inner_gap: '4px'
+
+  # Gap between windows and the screen edge.
   outer_gap:
-    top: '8px'   # yasb reserves bar space via OS work area; no bar on other monitors
-    right: '8px'
-    bottom: '8px'
-    left: '8px'
+    top: '4px'
+    right: '4px'
+    bottom: '4px'
+    left: '4px'
 
 window_effects:
+  # Visual effects to apply to the focused window.
   focused_window:
+    # Highlight the window with a colored border.
+    # ** Exclusive to Windows 11 due to API limitations.
     border:
       enabled: true
       color: '#FF5C33'
+
+    # Remove the title bar from the window's frame. Note that this can
+    # cause rendering issues for some applications.
     hide_title_bar:
       enabled: false
+
+    # Change the corner style of the window's frame.
+    # ** Exclusive to Windows 11 due to API limitations.
     corner_style:
-      enabled: true
-      style: 'rounded'
+      enabled: false
+      # Allowed values: 'square', 'rounded', 'small_rounded'.
+      style: 'square'
+
+    # Change the transparency of the window.
     transparency:
       enabled: false
+      # Can be something like '95%' or '0.95' for slightly transparent windows.
+      # '0' or '0%' is fully transparent (and, by consequence, unfocusable).
+      opacity: '95%'
 
+  # Visual effects to apply to non-focused windows.
   other_windows:
     border:
       enabled: true
@@ -45,228 +91,164 @@ window_effects:
       enabled: false
     corner_style:
       enabled: false
-      style: 'rounded'
+      style: 'square'
     transparency:
       enabled: false
+      opacity: '0%'
 
 window_behavior:
+  # New windows are created in this state whenever possible.
+  # Allowed values: 'tiling', 'floating'.
   initial_state: 'tiling'
 
+  # Sets the default options for when a new window is created. This also
+  # changes the defaults for when the state change commands, like
+  # `set-floating`, are used without any flags.
   state_defaults:
     floating:
+      # Whether to center floating windows by default.
       centered: true
+
+      # Whether to show floating windows as always on top.
       shown_on_top: false
+
     fullscreen:
-      # false = GlazeWM sizes the window to the whole monitor, so it covers the
-      # yasb bar (which reserves work area but is not always-on-top).
-      # true = OS maximize, which stops below the bar.
+      # Maximize the window if possible. If the window doesn't have a
+      # maximize button, then it'll be fullscreen'ed normally instead.
       maximized: false
+
+      # Whether to show fullscreen windows as always on top.
       shown_on_top: false
 
 workspaces:
-  # Main monitor - 4 workspaces (workspace numbering starts here at 1)
   - name: '1'
-    bind_to_monitor: 1
   - name: '2'
-    bind_to_monitor: 1
   - name: '3'
-    bind_to_monitor: 1
   - name: '4'
-    bind_to_monitor: 1
-  # Secondary monitor - 3 workspaces (starts at 5)
   - name: '5'
-    bind_to_monitor: 0
   - name: '6'
-    bind_to_monitor: 0
   - name: '7'
-    bind_to_monitor: 0
-  # Monitor 2 (right) - 3 workspaces
   - name: '8'
-    bind_to_monitor: 2
   - name: '9'
-    bind_to_monitor: 2
-  - name: '0'
-    bind_to_monitor: 2
 
 window_rules:
   - commands: ['ignore']
     match:
-      - window_process: {equals: 'yasb'}
-      - window_title: {regex: '[Pp]icture.in.[Pp]icture'}
-        window_class: {regex: 'Chrome_WidgetWin_1|MozillaDialogClass'}
-      - window_process: {equals: 'PowerToys'}
-        window_class: {regex: 'HwndWrapper\[PowerToys\.PowerAccent.*?\]'}
-      - window_process: {equals: 'PowerToys'}
-        window_title: {regex: '.*? - Peek'}
-      - window_process: {equals: 'Lively'}
-        window_class: {regex: 'HwndWrapper'}
-      - window_process: {equals: 'EXCEL'}
-        window_class: {not_regex: 'XLMAIN'}
-      - window_process: {equals: 'WINWORD'}
-        window_class: {not_regex: 'OpusApp'}
-      - window_process: {equals: 'POWERPNT'}
-        window_class: {not_regex: 'PPTFrameClass'}
+      # Ignores the YASB calendar / wallpaper wheel overlay so it is never tiled.
+      - window_process: { equals: 'wallhaven_wheel' }
 
-  - commands: ['set-floating --centered']
-    match:
-      - window_process: {regex: '^(WindowsTerminal|wezterm|mintty|ConEmu|conhost|Alacritty|kitty|Hyper)$'}
-      - window_process: {equals: 'KeePassXC'}
-      - window_process: {equals: 'Taskmgr'}
-      - window_process: {equals: 'Discord'}
-      - window_process: {equals: 'Spotify'}
-      - window_process: {equals: 'Teams'}
-      - window_process: {equals: 'slack'}
-      - window_process: {equals: 'zoom'}
-      # Installers and setup wizards
-      - window_process: {equals: 'msiexec'}
-      - window_process: {equals: 'winget'}
-      - window_process: {regex: '^(setup|install|uninstall)$'}
-      - window_title: {regex: '[Ii]nstall|[Ss]etup|[Uu]pdate'}
+      # Ignores picture-in-picture windows for browsers.
+      - window_title: { regex: '[Pp]icture.in.[Pp]icture' }
+        window_class: { regex: 'Chrome_WidgetWin_1|MozillaDialogClass' }
 
-# =====================================================================
-#  KEYBINDING LOGIC (one rule set, applies everywhere)
-#
-#    alt + key              -> do it / focus it
-#    alt + shift + key      -> MOVE the window there (and follow it)
-#    alt + ctrl  + key      -> SEND the window there (stay where you are)
-#    alt + ctrl + shift     -> move the whole WORKSPACE
-#    directions             -> h j k l  or  arrow keys (always both)
-#    alt + enter / shift+.. -> extra app launchers
-#
-#  Full cheat sheet: alt+f1  (KEYBINDINGS.md next to this file)
-# =====================================================================
+      # Ignore rules for various 3rd-party apps.
+      - window_process: { equals: 'PowerToys' }
+        window_class: { regex: 'HwndWrapper\[PowerToys\.PowerAccent.*?\]' }
+      - window_title: { equals: 'Command Palette' }
+        window_class: { equals: 'WinUIDesktopWin32WindowClass' }
+      - window_process: { equals: 'PowerToys' }
+        window_title: { regex: '.*? - Peek' }
+      - window_process: { equals: 'Lively' }
+        window_class: { regex: 'HwndWrapper' }
+      - window_process: { equals: 'EXCEL' }
+        window_class: { not_regex: 'XLMAIN' }
+      - window_process: { equals: 'WINWORD' }
+        window_class: { not_regex: 'OpusApp' }
+      - window_process: { equals: 'POWERPNT' }
+        window_class: { not_regex: 'PPTFrameClass' }
+
+# Keybinding scheme. Alt is the WM key; the extra modifier says what acts:
+#   alt + h/j/k/l or arrows          focus window
+#   alt + shift + h/j/k/l or arrows  move window
+#   alt + ctrl + h/j/k/l or arrows   resize window
+#   alt + 1-9 / alt + shift + 1-9    go to workspace / send window there
+#   alt + , .  / alt + shift + , .   prev/next workspace / send workspace to monitor
+#   alt + f / alt + ctrl + f         fullscreen / maximized (bar stays visible)
+#   alt + shift + f / alt + ctrl + shift + f
+#                                    floating / focus mode (on top)
+#   alt + t                          window borders on/off
+# alt+space belongs to YASB quick launch, so GlazeWM does not bind it.
 
 binding_modes:
-  # Passthrough: every GlazeWM key is released to the focused app
-  # (games, VMs, remote desktop). Only alt+d gets you out again.
-  - name: 'passthrough'
-    keybindings:
-      - commands: ['wm-disable-binding-mode --name passthrough']
-        bindings: ['alt+d']
-
-  # Resize: hjkl/arrows = small steps, +shift = big steps.
+  # Resize mode (alt+r): fine 2% steps with h/j/k/l or arrows, no modifiers.
   - name: 'resize'
     keybindings:
-      - commands: ['resize --width -3%']
+      - commands: ['resize --width -2%']
         bindings: ['h', 'left']
-      - commands: ['resize --width +3%']
+      - commands: ['resize --width +2%']
         bindings: ['l', 'right']
-      - commands: ['resize --height -3%']
-        bindings: ['j', 'down']
-      - commands: ['resize --height +3%']
+      - commands: ['resize --height +2%']
         bindings: ['k', 'up']
-      - commands: ['resize --width -15%']
-        bindings: ['shift+h', 'shift+left']
-      - commands: ['resize --width +15%']
-        bindings: ['shift+l', 'shift+right']
-      - commands: ['resize --height -15%']
-        bindings: ['shift+j', 'shift+down']
-      - commands: ['resize --height +15%']
-        bindings: ['shift+k', 'shift+up']
+      - commands: ['resize --height -2%']
+        bindings: ['j', 'down']
       - commands: ['wm-disable-binding-mode --name resize']
-        bindings: ['alt+r', 'escape', 'enter']
+        bindings: ['escape', 'enter', 'alt+r']
 
 keybindings:
-  # ---------------------------------------------------------------
-  # FOCUS & MOVE WINDOWS (works across monitors too)
-  # ---------------------------------------------------------------
+  # --- Windows: focus, move, resize --------------------------------------
   - commands: ['focus --direction left']
     bindings: ['alt+h', 'alt+left']
-  - commands: ['focus --direction right']
-    bindings: ['alt+l', 'alt+right']
-  - commands: ['focus --direction up']
-    bindings: ['alt+k', 'alt+up']
   - commands: ['focus --direction down']
     bindings: ['alt+j', 'alt+down']
+  - commands: ['focus --direction up']
+    bindings: ['alt+k', 'alt+up']
+  - commands: ['focus --direction right']
+    bindings: ['alt+l', 'alt+right']
 
+  # Moving past the screen edge carries the window to the next monitor.
   - commands: ['move --direction left']
     bindings: ['alt+shift+h', 'alt+shift+left']
-  - commands: ['move --direction right']
-    bindings: ['alt+shift+l', 'alt+shift+right']
-  - commands: ['move --direction up']
-    bindings: ['alt+shift+k', 'alt+shift+up']
   - commands: ['move --direction down']
     bindings: ['alt+shift+j', 'alt+shift+down']
+  - commands: ['move --direction up']
+    bindings: ['alt+shift+k', 'alt+shift+up']
+  - commands: ['move --direction right']
+    bindings: ['alt+shift+l', 'alt+shift+right']
 
-  # Throw window straight to the monitor in that direction
-  - commands: ['move --workspace-in-direction left']
+  # Same directions as resize mode: left/right narrower/wider,
+  # up/down taller/shorter.
+  - commands: ['resize --width -5%']
     bindings: ['alt+ctrl+h', 'alt+ctrl+left']
-  - commands: ['move --workspace-in-direction right']
-    bindings: ['alt+ctrl+l', 'alt+ctrl+right']
-  - commands: ['move --workspace-in-direction up']
-    bindings: ['alt+ctrl+k', 'alt+ctrl+up']
-  - commands: ['move --workspace-in-direction down']
+  - commands: ['resize --height -5%']
     bindings: ['alt+ctrl+j', 'alt+ctrl+down']
+  - commands: ['resize --height +5%']
+    bindings: ['alt+ctrl+k', 'alt+ctrl+up']
+  - commands: ['resize --width +5%']
+    bindings: ['alt+ctrl+l', 'alt+ctrl+right']
+  - commands: ['wm-enable-binding-mode --name resize']
+    bindings: ['alt+r']
 
-  # Move the whole workspace to another monitor (WASD kept as alias)
-  - commands: ['move-workspace --direction left']
-    bindings: ['alt+ctrl+shift+h', 'alt+ctrl+shift+left', 'alt+shift+a']
-  - commands: ['move-workspace --direction right']
-    bindings: ['alt+ctrl+shift+l', 'alt+ctrl+shift+right', 'alt+shift+d']
-  - commands: ['move-workspace --direction up']
-    bindings: ['alt+ctrl+shift+k', 'alt+ctrl+shift+up', 'alt+shift+w']
-  - commands: ['move-workspace --direction down']
-    bindings: ['alt+ctrl+shift+j', 'alt+ctrl+shift+down', 'alt+shift+s']
-
-  # ---------------------------------------------------------------
-  # WINDOW STATE
-  # ---------------------------------------------------------------
+  # --- Window state ------------------------------------------------------
+  # The f-family: each press toggles back to tiling.
   - commands: ['toggle-fullscreen']
     bindings: ['alt+f']
+  # Fullscreen but keep the taskbar and YASB bar visible.
+  - commands: ['toggle-fullscreen --maximized']
+    bindings: ['alt+ctrl+f']
   - commands: ['toggle-floating --centered']
-    bindings: ['alt+shift+space']
-  - commands: ['toggle-tiling']
+    bindings: ['alt+shift+f']
+  # Focus mode: keep the window's current size and position, pin it above
+  # everything else. Press again to return it to tiling.
+  # conhost --headless stops Windows Terminal from opening a window that
+  # would take focus away from the target window.
+  - commands: ['shell-exec --hide-window conhost.exe --headless powershell -NoProfile -ExecutionPolicy Bypass -File %userprofile%\.glzr\glazewm\scripts\focus-mode.ps1']
+    bindings: ['alt+ctrl+shift+f']
+  # Turn the focused/unfocused window borders on or off (rewrites the
+  # window_effects border settings above and reloads the config).
+  - commands: ['shell-exec --hide-window conhost.exe --headless powershell -NoProfile -ExecutionPolicy Bypass -File %userprofile%\.glzr\glazewm\scripts\toggle-borders.ps1']
     bindings: ['alt+t']
-  - commands: ['toggle-tiling-direction']      # next window opens beside / below
-    bindings: ['alt+shift+t']
-  - commands: ['wm-cycle-focus']               # jump tiling -> floating -> fullscreen
-    bindings: ['alt+w']
-  - commands: ['position --centered']          # re-center a floating window
-    bindings: ['alt+shift+c']
+  # Cycle focus between the tiling, floating and fullscreen layers.
+  - commands: ['wm-cycle-focus']
+    bindings: ['alt+c']
   - commands: ['toggle-minimized']
     bindings: ['alt+m']
+  # Where the next tiled window opens: beside or below.
+  - commands: ['toggle-tiling-direction']
+    bindings: ['alt+v']
   - commands: ['close']
     bindings: ['alt+shift+q']
 
-  # ---------------------------------------------------------------
-  # SIZE & TRANSPARENCY   ( -  = smaller / less,  =  = bigger / more )
-  # ---------------------------------------------------------------
-  - commands: ['wm-enable-binding-mode --name resize']
-    bindings: ['alt+r']
-  - commands: ['resize --width -5%']
-    bindings: ['alt+oem_minus']
-  - commands: ['resize --width +5%']
-    bindings: ['alt+oem_plus']
-  - commands: ['resize --height -5%']
-    bindings: ['alt+shift+oem_minus']
-  - commands: ['resize --height +5%']
-    bindings: ['alt+shift+oem_plus']
-  - commands: ['set-transparency --opacity-delta -5%']
-    bindings: ['alt+ctrl+oem_minus']
-  - commands: ['set-transparency --opacity-delta +5%']
-    bindings: ['alt+ctrl+oem_plus']
-  - commands: ['set-transparency --opacity 100%']
-    bindings: ['alt+ctrl+0']
-
-  # ---------------------------------------------------------------
-  # WORKSPACES
-  #   alt+N            go to N (press again = jump back)
-  #   alt+shift+N      move window to N and follow
-  #   alt+ctrl+N       send window to N, stay here
-  #   alt+[ / alt+]    previous / next workspace on this monitor
-  #   alt+`            last used workspace
-  # ---------------------------------------------------------------
-  - commands: ['focus --prev-active-workspace-on-monitor']
-    bindings: ['alt+oem_open_brackets']
-  - commands: ['focus --next-active-workspace-on-monitor']
-    bindings: ['alt+oem_close_brackets']
-  - commands: ['move --prev-workspace', 'focus --prev-workspace']
-    bindings: ['alt+shift+oem_open_brackets']
-  - commands: ['move --next-workspace', 'focus --next-workspace']
-    bindings: ['alt+shift+oem_close_brackets']
-  - commands: ['focus --recent-workspace']
-    bindings: ['alt+oem_tilde']
-
+  # --- Workspaces --------------------------------------------------------
   - commands: ['focus --workspace 1']
     bindings: ['alt+1']
   - commands: ['focus --workspace 2']
@@ -285,9 +267,8 @@ keybindings:
     bindings: ['alt+8']
   - commands: ['focus --workspace 9']
     bindings: ['alt+9']
-  - commands: ['focus --workspace 0']
-    bindings: ['alt+0']
 
+  # Send the focused window to a workspace and follow it.
   - commands: ['move --workspace 1', 'focus --workspace 1']
     bindings: ['alt+shift+1']
   - commands: ['move --workspace 2', 'focus --workspace 2']
@@ -306,67 +287,32 @@ keybindings:
     bindings: ['alt+shift+8']
   - commands: ['move --workspace 9', 'focus --workspace 9']
     bindings: ['alt+shift+9']
-  - commands: ['move --workspace 0', 'focus --workspace 0']
-    bindings: ['alt+shift+0']
 
-  - commands: ['move --workspace 1']
-    bindings: ['alt+ctrl+1']
-  - commands: ['move --workspace 2']
-    bindings: ['alt+ctrl+2']
-  - commands: ['move --workspace 3']
-    bindings: ['alt+ctrl+3']
-  - commands: ['move --workspace 4']
-    bindings: ['alt+ctrl+4']
-  - commands: ['move --workspace 5']
-    bindings: ['alt+ctrl+5']
-  - commands: ['move --workspace 6']
-    bindings: ['alt+ctrl+6']
-  - commands: ['move --workspace 7']
-    bindings: ['alt+ctrl+7']
-  - commands: ['move --workspace 8']
-    bindings: ['alt+ctrl+8']
-  - commands: ['move --workspace 9']
-    bindings: ['alt+ctrl+9']
+  # Step through workspaces that have windows ("<" and ">").
+  - commands: ['focus --prev-active-workspace']
+    bindings: ['alt+oem_comma']
+  - commands: ['focus --next-active-workspace']
+    bindings: ['alt+oem_period']
+  # Jump back to the last workspace (also: press the current alt+<number>).
+  - commands: ['focus --recent-workspace']
+    bindings: ['alt+oem_tilde']
 
-  # ---------------------------------------------------------------
-  # APPS
-  # ---------------------------------------------------------------
-  - commands: ['shell-exec --hide-window cmd /c start wt']
-    bindings: ['alt+c', 'alt+enter']
-  - commands: ['shell-exec --hide-window powershell.exe -NoProfile -ExecutionPolicy Bypass -File "%USERPROFILE%\.glzr\glazewm\open-browser.ps1"']
-    bindings: ['alt+b', 'alt+shift+enter']
-  - commands: ['shell-exec "C:\Program Files\Waterfox\waterfox.exe" -private-window']
-    bindings: ['alt+shift+b']
-  - commands: ['shell-exec explorer']
-    bindings: ['alt+e', 'alt+shift+f']
-  - commands: ['shell-exec --hide-window C:/Users/Admin/AppData/Local/Programs/Microsoft VS Code/bin/code.cmd']
-    bindings: ['alt+v']
-  - commands: ['shell-exec "C:\Program Files\KeePassXC\KeePassXC.exe"']
-    bindings: ['alt+shift+oem_question']
-  - commands: ['shell-exec explorer.exe shell:AppsFolder\5319275A.WhatsAppDesktop_cv1g1gvanyjgm!App']
-    bindings: ['alt+shift+g']
-  - commands: ['shell-exec C:\Users\Admin\AppData\Local\Programs\Obsidian\Obsidian.exe']
-    bindings: ['alt+shift+o']
-  - commands: ['shell-exec --hide-window cmd /c start https://www.youtube.com']
-    bindings: ['alt+shift+y']
-  - commands: ['shell-exec --hide-window powershell.exe -NoProfile -ExecutionPolicy Bypass -File "%USERPROFILE%\.glzr\glazewm\copy-url.ps1"']
-    bindings: ['alt+shift+u']
-  - commands: ['shell-exec ms-settings:']
+  # Send the whole workspace to the monitor on the left/right.
+  - commands: ['move-workspace --direction left']
     bindings: ['alt+shift+oem_comma']
-  # alt+space (app search) and alt+/ (all commands) are registered by yasb (quick_launch widget)
+  - commands: ['move-workspace --direction right']
+    bindings: ['alt+shift+oem_period']
 
-  # ---------------------------------------------------------------
-  # GLAZEWM ITSELF
-  # ---------------------------------------------------------------
-  - commands: ['shell-exec notepad "%USERPROFILE%\.glzr\glazewm\KEYBINDINGS.md"']
-    bindings: ['alt+f1']
-  - commands: ['wm-toggle-pause']              # pause/unpause tiling + all keys
-    bindings: ['alt+shift+p']
-  - commands: ['wm-enable-binding-mode --name passthrough']
-    bindings: ['alt+d']
+  # --- Apps and WM control -----------------------------------------------
+  - commands: ['shell-exec wt']
+    bindings: ['alt+enter']
   - commands: ['wm-reload-config']
     bindings: ['alt+shift+r']
   - commands: ['wm-redraw']
-    bindings: ['alt+shift+x']
+    bindings: ['alt+shift+w']
+  # Pauses all other keybindings until pressed again.
+  - commands: ['wm-toggle-pause']
+    bindings: ['alt+shift+p']
   - commands: ['wm-exit']
     bindings: ['alt+shift+e']
+

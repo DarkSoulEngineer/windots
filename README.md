@@ -38,7 +38,7 @@ themes, and a one-line installer.
 
 - **Tiling window management** with vim-style navigation
 - **Feature-rich status bar** with taskbar, audio visualizer, weather, volume, control center, and system tray widgets
-- **Multi-monitor support** with per-monitor workspace binding
+- **Multi-monitor support**: move windows and whole workspaces between monitors
 - **One-line installer** that sets up everything
 
 ## Screenshots
@@ -74,7 +74,7 @@ iex (iwr "https://raw.githubusercontent.com/DarkSoulEngineer/windots/main/instal
 1. Installs prerequisites (Chocolatey, Git, Brave)
 2. Installs GlazeWM via MSI
 3. Clones this repo to `~/windots`
-4. Copies GlazeWM config + profiles to `~/.glzr/glazewm/`
+4. Copies the GlazeWM config and helper scripts to `~/.glzr/glazewm/`
 5. Resolves all paths dynamically (no hardcoded usernames)
 6. Installs yasb via winget and copies its config + styles to `~/.config/yasb/`
 7. Launches GlazeWM
@@ -86,66 +86,46 @@ iex (iwr "https://raw.githubusercontent.com/DarkSoulEngineer/windots/main/instal
 
 ## Keybindings
 
-One rule everywhere: `alt` = focus / do it, `alt+shift` = move window and follow,
-`alt+ctrl` = send window and stay, `alt+ctrl+shift` = move the whole workspace.
-Directions are always `h/j/k/l` or the arrow keys. Press `alt+f1` for the full
-cheat sheet ([`themes/glazewm/KEYBINDINGS.md`](themes/glazewm/KEYBINDINGS.md)).
+`alt` is the WM key; the extra modifier says what acts: `alt` focuses,
+`alt+shift` moves, `alt+ctrl` resizes. Directions are `h/j/k/l` or the arrow
+keys. `alt+space` is left free for yasb Quick Launch.
 
 ### Windows
 
 | Binding | Action |
 |---------|--------|
 | `alt+h/j/k/l` | Focus window in direction |
-| `alt+shift+h/j/k/l` | Move window in direction |
-| `alt+ctrl+h/j/k/l` | Send window to monitor in direction |
-| `alt+ctrl+shift+h/j/k/l` | Move workspace to monitor (also `alt+shift+a/s/w/d`) |
-| `alt+f` | Toggle fullscreen |
-| `alt+shift+space` | Toggle floating |
-| `alt+t` | Toggle tiling |
-| `alt+shift+t` | Toggle tiling direction |
-| `alt+w` | Cycle focus tiling / floating / fullscreen |
-| `alt+shift+c` | Center floating window |
+| `alt+shift+h/j/k/l` | Move window (past the screen edge it moves to the next monitor) |
+| `alt+ctrl+h/j/k/l` | Resize by 5% (left/right narrower/wider, up/down taller/shorter) |
+| `alt+r` | Resize mode: `h/j/k/l` in 2% steps, `esc`/`enter`/`alt+r` to exit |
+| `alt+f` | Toggle fullscreen (covers the bar) |
+| `alt+ctrl+f` | Toggle maximized fullscreen (taskbar and bar stay visible) |
+| `alt+shift+f` | Toggle floating (centered) |
+| `alt+ctrl+shift+f` | Focus mode: pin the window on top at its current size, press again to tile |
+| `alt+t` | Toggle window borders on/off |
+| `alt+c` | Cycle focus tiling / floating / fullscreen |
+| `alt+v` | Toggle tiling direction (next window beside or below) |
 | `alt+m` | Minimize |
 | `alt+shift+q` | Close window |
-
-### Size and Transparency
-
-| Binding | Action |
-|---------|--------|
-| `alt+-` / `alt+=` | Narrower / wider |
-| `alt+shift+-` / `alt+shift+=` | Shorter / taller |
-| `alt+ctrl+-` / `alt+ctrl+=` | More / less transparent (`alt+ctrl+0` resets) |
 
 ### Workspaces
 
 | Binding | Action |
 |---------|--------|
-| `alt+1`-`alt+0` | Switch to workspace (press again to jump back) |
-| `alt+shift+1`-`alt+shift+0` | Move window to workspace and follow |
-| `alt+ctrl+1`-`alt+ctrl+9` | Send window to workspace, stay here |
-| `alt+[` / `alt+]` | Previous / next workspace on this monitor |
-| `alt+shift+[` / `alt+shift+]` | Move window to previous / next workspace |
+| `alt+1`-`alt+9` | Switch to workspace (press again to jump back) |
+| `alt+shift+1`-`alt+shift+9` | Move window to workspace and follow |
+| `alt+,` / `alt+.` | Previous / next workspace that has windows |
 | ``alt+` `` | Last used workspace |
+| `alt+shift+,` / `alt+shift+.` | Move workspace to the monitor on the left / right |
 
-### App Launchers
-
-| Binding | Action |
-|---------|--------|
-| `alt+c` / `win+enter` | Terminal (Windows Terminal) |
-| `alt+b` / `win+shift+enter` | Default browser |
-| `alt+e` / `win+shift+f` | File Explorer |
-| `alt+v` | VS Code |
-| `alt+shift+,` | Windows Settings |
-
-### Modes and GlazeWM
+### Apps and GlazeWM
 
 | Binding | Action |
 |---------|--------|
-| `alt+r` | Resize mode (`h/j/k/l` small steps, `shift` for big steps; `esc`/`enter`/`alt+r` to exit) |
-| `alt+d` | Passthrough mode, all keys go to the app (`alt+d` to exit) |
-| `alt+shift+p` | Pause / unpause GlazeWM |
+| `alt+enter` | Windows Terminal |
 | `alt+shift+r` | Reload config |
-| `alt+shift+x` | Redraw windows |
+| `alt+shift+w` | Redraw windows |
+| `alt+shift+p` | Pause / unpause all other keybindings |
 | `alt+shift+e` | Exit GlazeWM |
 
 ## Project Structure
@@ -155,10 +135,9 @@ windots/
 ├── themes/
 │   ├── glazewm/
 │   │   ├── config.yaml           # Main GlazeWM config
-│   │   ├── open-browser.ps1      # Opens the default browser
-│   │   ├── copy-url.ps1          # Copies the focused browser's URL
-│   │   └── profiles/
-│   │       └── default.yaml      # Default: 8px gaps, 3 monitors
+│   │   └── scripts/
+│   │       ├── focus-mode.ps1    # Pin the focused window on top (alt+ctrl+shift+f)
+│   │       └── toggle-borders.ps1 # Turn window borders on/off (alt+t)
 │   └── yasb/
 │       ├── config.yaml           # Bars, widgets, and layout
 │       └── styles.css            # Colors and styling
@@ -174,14 +153,13 @@ windots/
 
 ### GlazeWM
 
-Config is installed to `~/.glzr/glazewm/config.yaml`. Edit it directly or replace with a profile:
+Config is installed to `~/.glzr/glazewm/config.yaml` and the keybinding helper
+scripts to `~/.glzr/glazewm/scripts/`. Edit the config directly and press
+`alt+shift+r` to reload it. `alt+t` rewrites the `window_effects` border
+settings in that file, so the border state persists across restarts.
 
-```powershell
-# Switch profiles (e.g. after editing a copy in themes/glazewm/profiles/)
-Copy-Item ~/windots/themes/glazewm/profiles/default.yaml ~/.glzr/glazewm/config.yaml
-```
-
-The installer also registers yasb in GlazeWM's `startup_commands`, so the status bar launches automatically when GlazeWM starts.
+GlazeWM does not launch the bar (`startup_commands` is empty), so yasb needs
+its own login autostart entry.
 
 ### yasb
 

@@ -131,31 +131,12 @@ New-Item -ItemType Directory -Force -Path $glazewmDir | Out-Null
 Copy-Item (Join-Path $WINDOTS_DIR "themes\glazewm\config.yaml") (Join-Path $glazewmDir "config.yaml") -Force
 Write-Host "GlazeWM config.yaml installed to $glazewmDir"
 
-# Copy profiles
-$profilesSrc = Join-Path $WINDOTS_DIR "themes\glazewm\profiles"
-$profilesDest = Join-Path $glazewmDir "profiles"
-if (Test-Path $profilesSrc) {
-    New-Item -ItemType Directory -Force -Path $profilesDest | Out-Null
-    Copy-Item "$profilesSrc\*" $profilesDest -Recurse -Force
-    Write-Host "GlazeWM profiles installed to $profilesDest"
-}
-
 # Copy helper scripts used by shell-exec keybindings
-Copy-Item (Join-Path $WINDOTS_DIR "themes\glazewm\*.ps1") $glazewmDir -Force
-Write-Host "GlazeWM helper scripts installed to $glazewmDir"
-
-# Copy keybinding cheat sheet (opened with alt+f1)
-Copy-Item (Join-Path $WINDOTS_DIR "themes\glazewm\KEYBINDINGS.md") $glazewmDir -Force
-
-# Replace __VSCODE_PATH__ placeholder with actual VS Code path
-$vsCodePath = "$env:LOCALAPPDATA\Programs\Microsoft VS Code\bin\code.cmd" -replace '\\', '/'
-$configPath = Join-Path $glazewmDir "config.yaml"
-$defaultProfile = Join-Path $profilesDest "default.yaml"
-
-Update-FilePlaceholder -FilePath $configPath -Placeholder "__VSCODE_PATH__" -Replacement $vsCodePath
-Update-FilePlaceholder -FilePath $defaultProfile -Placeholder "__VSCODE_PATH__" -Replacement $vsCodePath
-
-Write-Host "GlazeWM configs installed to $glazewmDir"
+# (config.yaml calls them from %userprofile%\.glzr\glazewm\scripts\)
+$scriptsDest = Join-Path $glazewmDir "scripts"
+New-Item -ItemType Directory -Force -Path $scriptsDest | Out-Null
+Copy-Item (Join-Path $WINDOTS_DIR "themes\glazewm\scripts\*.ps1") $scriptsDest -Force
+Write-Host "GlazeWM helper scripts installed to $scriptsDest"
 
 # ==================================================
 # Install yasb (status bar) via winget
@@ -200,6 +181,4 @@ Write-Host "=========================================="
 Write-Host " Repo: $WINDOTS_DIR"
 Write-Host " GlazeWM config: $glazewmDir"
 Write-Host " yasb config: $yasbDir"
-Write-Host ""
-Write-Host " Profile toggle: win+ctrl+p"
 Write-Host "=========================================="
