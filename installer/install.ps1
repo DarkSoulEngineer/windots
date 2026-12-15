@@ -166,6 +166,16 @@ Update-FilePlaceholder -FilePath (Join-Path $yasbDir "config.yaml") -Placeholder
 Write-Host "yasb config + styles installed to $yasbDir"
 
 # ==================================================
+# Windows selection rectangle colors
+# ==================================================
+reg import (Join-Path $WINDOTS_DIR "themes\windows\selection-colors.reg")
+if ($LASTEXITCODE -eq 0) {
+    Write-Host "Selection colors applied (sign out or restart Explorer to see them)"
+} else {
+    Write-Warning "Could not import selection colors (reg exited with $LASTEXITCODE)."
+}
+
+# ==================================================
 # Launch GlazeWM
 # ==================================================
 if (Test-Path $glazeExe) {

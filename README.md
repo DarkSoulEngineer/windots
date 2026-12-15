@@ -77,7 +77,8 @@ iex (iwr "https://raw.githubusercontent.com/DarkSoulEngineer/windots/main/instal
 4. Copies the GlazeWM config and helper scripts to `~/.glzr/glazewm/`
 5. Resolves all paths dynamically (no hardcoded usernames)
 6. Installs yasb via winget and copies its config + styles to `~/.config/yasb/`
-7. Launches GlazeWM
+7. Sets the Explorer selection rectangle colors from `themes/windows/selection-colors.reg`
+8. Launches GlazeWM
 
 </details>
 
